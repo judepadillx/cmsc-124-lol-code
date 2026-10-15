@@ -2,9 +2,9 @@
 
 A lexical analyzer, syntax analyzer, and interpreter for **LOLCode**, with a graphical user interface. Built in **Python** for CMSC 124 (Design and Implementation of Programming Languages).
 
-- **Group:** _<group name>_
+- **Group:** Group 3
 - **Lab section:** ST3L
-- **Members:** _<member 1>_, _<member 2>_, _<member 3>_
+- **Members:** Lakeisha, Eliza, Jude
 
 ---
 
@@ -79,9 +79,9 @@ python main.py
 
 | Member | Primary responsibility |
 |---|---|
-| _<Member A>_ | Lexer, GUI, I/O and symbol-table display |
-| _<Member B>_ | Parser, control-flow execution |
-| _<Member C>_ | Interpreter core: variables, `IT`, typecasting, operations, functions |
+| Lakeisha | Lexer, GUI, I/O and symbol-table display |
+| Eliza | Parser, control-flow execution |
+| Jude | Interpreter core: variables, `IT`, typecasting, operations, functions |
 
 Roles show who owns a module. Anyone can open an issue or pull request for any part.
 
