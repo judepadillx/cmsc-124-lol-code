@@ -1,1 +1,237 @@
-# cmsc-124-lexical-analyzer
+# LOLCode Interpreter
+
+A lexical analyzer, syntax analyzer, and interpreter for **LOLCode**, with a graphical user interface. Built in **Python** for CMSC 124 (Design and Implementation of Programming Languages).
+
+- **Group:** _<group name>_
+- **Lab section:** ST3L
+- **Members:** _<member 1>_, _<member 2>_, _<member 3>_
+
+---
+
+## Table of Contents
+
+1. [Features](#features)
+2. [Project Structure](#project-structure)
+3. [Setup and Running](#setup-and-running)
+4. [Team Roles](#team-roles)
+5. [Collaboration Guidelines](#collaboration-guidelines)
+   - [Branching](#branching)
+   - [Branch Naming](#branch-naming)
+   - [Commit Messages](#commit-messages)
+   - [Pull Requests](#pull-requests)
+   - [Code Review](#code-review)
+   - [Python Style and Naming](#python-style-and-naming)
+6. [Testing](#testing)
+
+---
+
+## Features
+
+- Lexical analyzer: tokenizes `.lol` source files (keywords, identifiers, literals, comments)
+- Syntax analyzer: parses tokens following the project grammar
+- Interpreter: variables, `IT`, typecasting, arithmetic, boolean and comparison operations, `SMOOSH`, conditionals, switch-case, loops, functions
+- GUI: source viewer, lexeme table, symbol table, output console, `GIMMEH` input
+
+## Project Structure
+
+> Proposed layout. Adjust it as a team before the first commit.
+
+```
+lolcode-interpreter/
+├── src/
+│   ├── lexer.py          # lexical analyzer
+│   ├── parser.py         # syntax analyzer (builds the AST)
+│   ├── ast_nodes.py      # AST node definitions
+│   ├── interpreter.py    # evaluation and semantics
+│   ├── errors.py         # custom exception classes
+│   └── gui.py            # user interface
+├── tests/
+│   ├── samples/          # sample .lol programs
+│   └── test_*.py         # unit tests
+├── docs/                 # lexeme table, grammar (PR01, PR02)
+├── main.py               # entry point
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+## Setup and Running
+
+```bash
+# 1. Clone the repository
+git clone <repository-url>
+cd lolcode-interpreter
+
+# 2. (Recommended) create a virtual environment
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Run the program
+python main.py
+```
+
+**Python version:** _<e.g., 3.11+>_
+
+## Team Roles
+
+| Member | Primary responsibility |
+|---|---|
+| _<Member A>_ | Lexer, GUI, I/O and symbol-table display |
+| _<Member B>_ | Parser, control-flow execution |
+| _<Member C>_ | Interpreter core: variables, `IT`, typecasting, operations, functions |
+
+Roles show who owns a module. Anyone can open an issue or pull request for any part.
+
+---
+
+## Collaboration Guidelines
+
+### Branching
+
+We use **GitHub Flow**, which suits a small team and a short deadline.
+
+- `main` is always stable and runnable. **Never commit directly to `main`.**
+- Every change is made on a short-lived branch created from the latest `main`.
+- Changes go back into `main` only through a reviewed pull request.
+- Delete the branch after it is merged.
+
+```bash
+git checkout main
+git pull origin main
+git checkout -b feature/lexer-multiword-keywords
+# ...work, commit...
+git push -u origin feature/lexer-multiword-keywords
+# open a pull request on GitHub
+```
+
+Pull from `main` often so your branch doesn't drift:
+
+```bash
+git checkout main && git pull origin main
+git checkout your-branch && git merge main
+```
+
+### Branch Naming
+
+Format: `<type>/<short-description>`
+
+- All lowercase, words separated by hyphens (kebab-case)
+- Short but descriptive; no spaces or personal names
+
+| Type | Use for | Example |
+|---|---|---|
+| `feature/` | New functionality | `feature/parser-if-then` |
+| `fix/` | Bug fixes | `fix/numbar-regex` |
+| `refactor/` | Restructuring without changing behavior | `refactor/token-class` |
+| `docs/` | Documentation only | `docs/update-readme` |
+| `test/` | Adding or changing tests | `test/typecasting-cases` |
+| `chore/` | Setup, tooling, config | `chore/add-gitignore` |
+
+### Commit Messages
+
+We follow the **Conventional Commits** format:
+
+```
+<type>(<scope>): <short summary>
+
+[optional body: what and why]
+```
+
+**Rules**
+
+- Use the **imperative mood**: "add", "fix", "update", not "added" or "fixes"
+- Keep the summary at **72 characters or fewer**, with no trailing period
+- Lowercase after the colon
+- One logical change per commit
+- Use the body to explain **why**, if it isn't obvious
+
+**Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`
+
+**Scopes** (match the module): `lexer`, `parser`, `interpreter`, `gui`, `grammar`, `tests`
+
+**Examples**
+
+```
+feat(lexer): tokenize multi-word keywords
+fix(lexer): correct NUMBAR regex for leading decimals
+feat(interpreter): implement implicit IT variable
+refactor(parser): extract expression parsing into helper
+test(interpreter): add typecasting cases for YARN to NUMBR
+docs: add setup instructions to README
+chore: add .gitignore for Python
+```
+
+**Avoid**
+
+```
+update stuff
+fixed bug
+final version
+asdf
+```
+
+### Pull Requests
+
+- **Title:** same format as a commit message, e.g. `feat(parser): parse switch-case statements`
+- Keep pull requests **small and focused**, with one feature or fix each
+- In the description, say **what** changed, **why**, and **how to test it**
+- Link related issues (`Closes #12`)
+- Make sure the program runs and tests pass before requesting review
+- Resolve merge conflicts in your branch, not on `main`
+
+Suggested description template:
+
+```markdown
+## What
+Short summary of the change.
+
+## Why
+The problem or requirement it addresses.
+
+## How to test
+Steps or a sample .lol file to try.
+```
+
+### Code Review
+
+- Every pull request needs **at least one approval** from a teammate before merging
+- Review within a day if possible, because the deadline is short
+- Comment on the code, not the person, and explain the reason behind suggestions
+- The author makes the changes and resolves comments; the reviewer approves
+- Prefer **Squash and merge** to keep `main` history clean
+
+### Python Style and Naming
+
+We follow **PEP 8**.
+
+| Element | Convention | Example |
+|---|---|---|
+| Files and modules | `snake_case` | `ast_nodes.py` |
+| Functions and variables | `snake_case` | `parse_expression()`, `token_list` |
+| Classes | `PascalCase` | `Lexer`, `BinaryOpNode` |
+| Constants | `UPPER_SNAKE_CASE` | `KEYWORDS`, `MAX_LINE_LENGTH` |
+| Private members | leading underscore | `_advance()` |
+
+Other conventions:
+
+- 4 spaces for indentation (no tabs)
+- Line length up to 79 characters, 99 at most
+- Add docstrings to modules, classes, and public functions
+- Use type hints where practical
+- Don't leave commented-out code or stray `print()` debugging in commits
+- Never commit `__pycache__/`, `venv/`, or IDE files. Keep them in `.gitignore`
+
+---
+
+## Testing
+
+Sample `.lol` programs live in `tests/samples/`. Run the test suite with:
+
+```bash
+python -m unittest discover tests
+```
+
+Run your tests before opening a pull request.
