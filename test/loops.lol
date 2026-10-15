@@ -1,0 +1,57 @@
+BTW Test: UPPIN/TIL, NERFIN/WILE, GTFO, accumulation, nested loops
+HAI
+WAZZUP
+I HAS A i ITZ 1
+I HAS A j ITZ 3
+I HAS A sum ITZ 0
+I HAS A k ITZ 1
+I HAS A m ITZ 1
+BUHBYE
+VISIBLE "Count up:"
+IM IN YR up UPPIN YR i TIL BOTH SAEM i AN 5
+VISIBLE i
+IM OUTTA YR up
+VISIBLE "Count down:"
+IM IN YR down NERFIN YR j WILE DIFFRINT j AN 0
+VISIBLE j
+IM OUTTA YR down
+i R 1
+IM IN YR adder UPPIN YR i TIL BOTH SAEM i AN 5
+sum R SUM OF sum AN i
+IM OUTTA YR adder
+VISIBLE "Sum: " + sum
+i R 1
+IM IN YR stopper UPPIN YR i TIL BOTH SAEM i AN 100
+BOTH SAEM i AN 3
+O RLY?
+YA RLY
+GTFO
+OIC
+VISIBLE "i = " + i
+IM OUTTA YR stopper
+VISIBLE "Nested:"
+IM IN YR outer UPPIN YR k TIL BOTH SAEM k AN 3
+m R 1
+IM IN YR inner UPPIN YR m TIL BOTH SAEM m AN 3
+VISIBLE k + "-" + m
+IM OUTTA YR inner
+IM OUTTA YR outer
+KTHXBYE
+BTW ---- EXPECTED OUTPUT ----
+BTW Count up:
+BTW 1
+BTW 2
+BTW 3
+BTW 4
+BTW Count down:
+BTW 3
+BTW 2
+BTW 1
+BTW Sum: 10
+BTW i = 1
+BTW i = 2
+BTW Nested:
+BTW 1-1
+BTW 1-2
+BTW 2-1
+BTW 2-2
