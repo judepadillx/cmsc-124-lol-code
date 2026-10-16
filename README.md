@@ -60,7 +60,7 @@ lolcode-interpreter/
 ```bash
 # 1. Clone the repository
 git clone https://github.com/judepadillx/cmsc-124-lol-code.git
-cd lolcode-interpreter
+cd cmsc-124-lol-code
 
 # 2. (Recommended) create a virtual environment
 python -m venv venv
