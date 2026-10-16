@@ -1,7 +1,8 @@
 from enum import Enum, auto
 from dataclasses import dataclass
 import re
-from errors import LexerError
+from errors import LexerError, UnsupportedFileError
+from pathlib import Path
 
 class TokenType(Enum):
     """
@@ -150,8 +151,28 @@ def tokenize(code):
 
     return tokens
 
+def run_lol_code(path):
+    """Tries running a valid .lol code file.
+
+    Args:
+        path (Path): The LOLCode path file to run.
+    """
+        
+    # Check if file is in valid format
+    if path.suffix != ".lol":
+        raise UnsupportedFileError("File type not supported. Allowed formats: .lol")
+
+    # Read .lol file and tokenize
+    with open(path, "r", encoding="utf-8") as file:
+        content = file.read()
+
+        tokenize(content)
+
+# Test runs
 try:
     for token in tokenize("HAI\nI HAS A age ITZ $"):
         print(token)
 except LexerError as e:
     print(e)
+
+run_lol_code(Path("test/samples/test.lol"))
