@@ -1,6 +1,7 @@
 from enum import Enum, auto
 from dataclasses import dataclass
 import re
+from errors import LexerError
 
 class TokenType(Enum):
     """
@@ -146,10 +147,12 @@ def tokenize(code):
                 next_linebreak = len(code)
 
             # Print untokenizable line
-            print(f"[Error] Cannot tokenize on Line {line_count}.\n{code[pos:next_linebreak]}")
-            break
+            raise LexerError(f"Cannot tokenize on Line {line_count}.\n{code[pos:next_linebreak]}")
 
     return tokens
 
-for token in tokenize("HAI\nI HAS A age ITZ $"):
-    print(token)
+try:
+    for token in tokenize("HAI\nI HAS A age ITZ $"):
+        print(token)
+except LexerError as e:
+    print(e)
