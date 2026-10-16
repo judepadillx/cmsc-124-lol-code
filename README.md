@@ -83,6 +83,7 @@ python main.py
 | B | patterns	| The pattern table	Turn the PR01 regexes into an ordered table. Add the missing AN, + and newline, fix the NUMBAR regex, handle multi-word keywords, YARN with spaces, and BTW and OBTW...TLDR comments |
 | C | tests and GUI | tests/ and the token view |	Write the expected token list for each of the four sample programs, plus unit tests. Build the lexeme table view for the GUI, which just displays a list of tokens |
 
+```mermaid
 flowchart TD
     K["Kickoff (all)<br/>Token fields, type names"]
     A["A: scanner<br/>Scan loop, line numbers"]
@@ -108,7 +109,8 @@ flowchart TD
     classDef step fill:#F1EFE8,stroke:#5F5E5A,color:#444441
     class A,B,C track
     class K,M,X,D,Z step
-    
+```
+
 ---
 
 ## Collaboration Guidelines
