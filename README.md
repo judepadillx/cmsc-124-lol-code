@@ -76,15 +76,39 @@ python main.py
 **Python version:** _<e.g., 3.11+>_
 
 ## Team Roles
+### Token Analyzer
+| Person	| Field | Owns | Tasks |
+| -- | -- | -- | -- |
+| Jude | scanner | src/lexer.py	The Token class, the scan loop that walks the source left to right, whitespace skipping, line-number tracking, and an error for text that matches no pattern |
+| B | patterns	| The pattern table	Turn the PR01 regexes into an ordered table. Add the missing AN, + and newline, fix the NUMBAR regex, handle multi-word keywords, YARN with spaces, and BTW and OBTW...TLDR comments |
+| C | tests and GUI | tests/ and the token view |	Write the expected token list for each of the four sample programs, plus unit tests. Build the lexeme table view for the GUI, which just displays a list of tokens |
 
-| Member | Primary responsibility |
-|---|---|
-| Lakeisha | Lexer, GUI, I/O and symbol-table display |
-| Eliza | Parser, control-flow execution |
-| Jude | Interpreter core: variables, `IT`, typecasting, operations, functions |
+flowchart TD
+    K["Kickoff (all)<br/>Token fields, type names"]
+    A["A: scanner<br/>Scan loop, line numbers"]
+    B["B: patterns<br/>Regex table, comments"]
+    C["C: tests and GUI<br/>Test cases, token table"]
+    M["Combine (all)<br/>Run lexer on samples"]
+    X["Compare output<br/>Actual vs expected tokens"]
+    D{"Tokens match?"}
+    Z["Lexer done<br/>Hand tokens to parser"]
 
-Roles show who owns a module. Anyone can open an issue or pull request for any part.
+    K --> A
+    K --> B
+    K --> C
+    A --> M
+    B --> M
+    C --> M
+    M --> X
+    X --> D
+    D -- "No: fix bugs" --> X
+    D -- "Yes" --> Z
 
+    classDef track fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef step fill:#F1EFE8,stroke:#5F5E5A,color:#444441
+    class A,B,C track
+    class K,M,X,D,Z step
+    
 ---
 
 ## Collaboration Guidelines
