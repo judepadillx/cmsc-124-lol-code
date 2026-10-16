@@ -73,7 +73,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-**Python version:** _<e.g., 3.11+>_
+**Python version:** 3.14.7
 
 ## Team Roles
 ### Token Analyzer
