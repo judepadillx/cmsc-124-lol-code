@@ -106,11 +106,10 @@ def tokenize(code):
         code (str): The LOLCode source text to scan.
 
     Returns:
-        None. Tokens are printed, not returned (for now).
+        A list of tokenized lexemes once successful.
 
     Note:
-        Stops at the first position where no pattern matches and prints an
-        error message instead of raising an exception.
+        Stops at the first position where no pattern matches and raises a LexerError exception.
     """
 
     spaces = re.compile(r"[ \t]")
