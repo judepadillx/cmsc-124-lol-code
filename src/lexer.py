@@ -70,11 +70,16 @@ class TokenType(Enum):
     AN = auto()
 
 # The patterns for each token type
-# [Note to Lakeisha]: Order of the patterns matters! The lexer will match the first pattern that fits, so more specific patterns should come before more general ones. Please remove (?<=\s|^) to our original lexeme patterns since python throws an error.
+# [Note to Lakeisha]: Order of the patterns matters. I haven't ordered the patterns properly. The lexer will match the first pattern that fits, so more specific patterns should come before more general ones. Moreover, please remove (?<=\s|^) to our original lexeme patterns since python throws an error.
 TOKEN_PATTERNS = [
     (TokenType.I_HAS_A, re.compile(r"I HAS A(?=\s|$)")),
     (TokenType.HAI, re.compile(r"HAI(?=\s|$)")),
     (TokenType.VISIBLE, re.compile(r"VISIBLE(?=\s|$)")),
+    (TokenType.NEWLINE, re.compile(r"\r?\n")),
+    (TokenType.ITZ, re.compile(r"ITZ(?=\s|$)")),
+    (TokenType.KTHXBYE, re.compile(r"KTHXBYE(?=\s|$)")),
+    (TokenType.VARIABLE_IDENTIFIER, re.compile(r"[A-Za-z][A-Za-z0-9_]*(?=\s|$)")),
+    (TokenType.NUMBR_LITERAL, re.compile(r"\-?[0-9]+(?=\s|$)")),
 ]
 
 @dataclass(frozen=True)
@@ -109,6 +114,7 @@ def tokenize(code):
 
     spaces = re.compile(r"[ \t]")
     pos = 0
+    line_count = 1
 
     while pos < len(code):
 
@@ -122,14 +128,17 @@ def tokenize(code):
         # Try to tokenize
         for token_type, pattern in TOKEN_PATTERNS:
             if match := pattern.match(code, pos):
-                print(f"Found a {token_type}, {match.group()}, at {match.span()}")
+                print(f"Found a {token_type}, {match.group()}, at Line {line_count}")
                 pos = match.end()
+
+                # Increment line count if a new line has been encountered
+                if token_type == TokenType.NEWLINE:
+                    line_count += 1
                 break
         else:
-            print(f"[Error] Cannot tokenize the remaining code:\n{code[pos:]}")
+            next_linebreak = code.find("\n", pos)
+            print(f"[Error] Cannot tokenize on Line {line_count}.\n{code[pos:next_linebreak]}")
             break
 
-tokenize("I HAS A age ITZ 15")
-tokenize("VISIBLE\tage")
-tokenize("HAI\nKTHXBYE")
-print("\nKTHXBYE".match("\n", 0))
+tokenize("HAI\nI HAS A age ITZ 15\nKTHXBYE")
+tokenize("HAI\nI HAS A $x\nKTHXBYE")
