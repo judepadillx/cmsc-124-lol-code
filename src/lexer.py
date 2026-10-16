@@ -170,7 +170,7 @@ def run_lol_code(path):
 
 # Test runs
 try:
-    for token in tokenize("HAI\nI HAS A age ITZ $"):
+    for token in tokenize("HAI\nI HAS A age ITZ"):
         print(token)
 except LexerError as e:
     print(e)
