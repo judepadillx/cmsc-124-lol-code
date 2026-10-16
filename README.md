@@ -59,7 +59,7 @@ lolcode-interpreter/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/judepadillx/cmsc-124-lexical-analyzer.git
+git clone https://github.com/judepadillx/cmsc-124-lol-code.git
 cd lolcode-interpreter
 
 # 2. (Recommended) create a virtual environment
