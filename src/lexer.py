@@ -92,7 +92,7 @@ class Token():
     line_num: int
 
     def __str__(self):
-        return f"<{self.type.name}, {self.lexeme}, (Line {self.line_num})>"
+        return f"[Token] ({self.type}, {self.lexeme}) at Line {self.line_num}"
 
 def tokenize(code):
     """Scan LOLCode source text and print each token it finds.
@@ -115,6 +115,7 @@ def tokenize(code):
     spaces = re.compile(r"[ \t]")
     pos = 0
     line_count = 1
+    tokens = []
 
     while pos < len(code):
 
@@ -128,7 +129,10 @@ def tokenize(code):
         # Try to tokenize
         for token_type, pattern in TOKEN_PATTERNS:
             if match := pattern.match(code, pos):
-                print(f"Found a {token_type}, {match.group()}, at Line {line_count}")
+                # Create token for the current matched lexeme
+                tokens.append(Token(token_type, match.group().replace("\n", ""), line_count))
+
+                # Update current position to the last position of the matching character for the next iteration
                 pos = match.end()
 
                 # Increment line count if a new line has been encountered
@@ -136,9 +140,16 @@ def tokenize(code):
                     line_count += 1
                 break
         else:
+            # Get end of line position
             next_linebreak = code.find("\n", pos)
+            if next_linebreak == -1:
+                next_linebreak = len(code)
+
+            # Print untokenizable line
             print(f"[Error] Cannot tokenize on Line {line_count}.\n{code[pos:next_linebreak]}")
             break
 
-tokenize("HAI\nI HAS A age ITZ 15\nKTHXBYE")
-tokenize("HAI\nI HAS A $x\nKTHXBYE")
+    return tokens
+
+for token in tokenize("HAI\nI HAS A age ITZ $"):
+    print(token)
