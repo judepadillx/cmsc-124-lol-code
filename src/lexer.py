@@ -1,7 +1,11 @@
 from enum import Enum, auto
 from dataclasses import dataclass
+import re
 
 class TokenType(Enum):
+    """
+        An enumeration of all possible token types in the LOLCODE lexer.
+    """
     VARIABLE_IDENTIFIER = auto()
     FUNCTION_IDENTIFIER = auto()
     LOOP_IDENTIFIER = auto()
@@ -65,9 +69,19 @@ class TokenType(Enum):
     PLUS = auto()
     AN = auto()
 
+# The patterns for each token type
+# [Note to Lakeisha]: Order of the patterns matters! The lexer will match the first pattern that fits, so more specific patterns should come before more general ones. Please remove (?<=\s|^) to our original lexeme patterns since python throws an error.
+TOKEN_PATTERNS = [
+    (TokenType.I_HAS_A, re.compile(r"I HAS A(?=\s|$)")),
+    (TokenType.HAI, re.compile(r"HAI(?=\s|$)")),
+    (TokenType.VISIBLE, re.compile(r"VISIBLE(?=\s|$)")),
+]
 
 @dataclass(frozen=True)
 class Token():
+    """
+        A class for representing a token in the lexer. Each token has a type, a lexeme (the actual string matched), and the line number where it was found.
+    """
     type: TokenType
     lexeme: str
     line_num: int
@@ -75,5 +89,47 @@ class Token():
     def __str__(self):
         return f"<{self.type.name}, {self.lexeme}, (Line {self.line_num})>"
 
-t = Token(TokenType.HAI, "HAI", 1)
-print(t)
+def tokenize(code):
+    """Scan LOLCode source text and print each token it finds.
+
+    Walks the source left to right. At each position, tries the patterns
+    in TOKEN_PATTERNS in priority order, and the first one that matches
+    becomes the next token. Scanning continues from where that match ended.
+
+    Args:
+        code (str): The LOLCode source text to scan.
+
+    Returns:
+        None. Tokens are printed, not returned (for now).
+
+    Note:
+        Stops at the first position where no pattern matches and prints an
+        error message instead of raising an exception.
+    """
+
+    spaces = re.compile(r"[ \t]")
+    pos = 0
+
+    while pos < len(code):
+
+        # Skip spaces
+        while match := spaces.match(code, pos):
+            pos = match.end()
+
+        if pos == len(code):
+            break
+
+        # Try to tokenize
+        for token_type, pattern in TOKEN_PATTERNS:
+            if match := pattern.match(code, pos):
+                print(f"Found a {token_type}, {match.group()}, at {match.span()}")
+                pos = match.end()
+                break
+        else:
+            print(f"[Error] Cannot tokenize the remaining code:\n{code[pos:]}")
+            break
+
+tokenize("I HAS A age ITZ 15")
+tokenize("VISIBLE\tage")
+tokenize("HAI\nKTHXBYE")
+print("\nKTHXBYE".match("\n", 0))
