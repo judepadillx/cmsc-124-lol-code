@@ -80,15 +80,15 @@ python main.py
 | Person	| Field | Owns | Tasks |
 | -- | -- | -- | -- |
 | Jude | scanner | src/lexer.py | The Token class, the scan loop that walks the source left to right, whitespace skipping, line-number tracking, and an error for text that matches no pattern |
-| B | patterns	| The pattern table | Turn the PR01 regexes into an ordered table. Add the missing AN, + and newline, fix the NUMBAR regex, handle multi-word keywords, YARN with spaces, and BTW and OBTW...TLDR comments |
-| C | tests and GUI | tests/ and the token view |	Write the expected token list for each of the four sample programs, plus unit tests. Build the lexeme table view for the GUI, which just displays a list of tokens |
+| Lakeisha | patterns	| The pattern table | Turn the PR01 regexes into an ordered table. Add the missing AN, + and newline, fix the NUMBAR regex, handle multi-word keywords, YARN with spaces, and BTW and OBTW...TLDR comments |
+| Eliza | tests and GUI | tests/ and the token view |	Write the expected token list for each of the four sample programs, plus unit tests. Build the lexeme table view for the GUI, which just displays a list of tokens |
 
 ```mermaid
 flowchart TD
     K["Kickoff (all)<br/>Token fields, type names"]
-    A["A: scanner<br/>Scan loop, line numbers"]
-    B["B: patterns<br/>Regex table, comments"]
-    C["C: tests and GUI<br/>Test cases, token table"]
+    A["Jude: scanner<br/>Scan loop, line numbers"]
+    B["Lakeisha: patterns<br/>Regex table, comments"]
+    C["Eliza: tests and GUI<br/>Test cases, token table"]
     M["Combine (all)<br/>Run lexer on samples"]
     X["Compare output<br/>Actual vs expected tokens"]
     D{"Tokens match?"}
