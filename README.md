@@ -76,7 +76,7 @@ python main.py
 **Python version:** 3.14.7
 
 ## Team Roles
-### Token Analyzer
+### Lexical Analyzer
 | Person	| Field | Owns | Tasks |
 | -- | -- | -- | -- |
 | Jude | scanner | src/lexer.py | The Token class, the scan loop that walks the source left to right, whitespace skipping, line-number tracking, and an error for text that matches no pattern |
