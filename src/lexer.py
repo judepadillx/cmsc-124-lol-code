@@ -169,10 +169,20 @@ def run_lol_code(path):
         tokenize(content)
 
 # Test runs
-try:
-    for token in tokenize("HAI\nI HAS A age ITZ"):
-        print(token)
-except LexerError as e:
-    print(e)
+# try:
+#     for token in tokenize("HAI\nI HAS A age ITZ"):
+#         print(token)
+# except LexerError as e:
+#     print(e)
 
-run_lol_code(Path("test/samples/test.lol"))
+# run_lol_code(Path("test/samples/test.lol"))
+
+# Test runs
+if __name__ == "__main__":
+    try:
+        for token in tokenize("HAI\nI HAS A age ITZ"):
+            print(token)
+    except LexerError as e:
+        print(e)
+
+    run_lol_code(Path("test/samples/test.lol"))
