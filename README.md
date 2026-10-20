@@ -113,18 +113,18 @@ flowchart TD
 
 | Member | Owns | Tasks |
 |---|---|---|
-| **M1: structure** | `src/parser.py` skeleton, program structure, simple statements, GUI hookup | Push the skeleton first: a `Parser` class with `peek`, `advance` and `expect` helpers, and a `ParserError` in `errors.py` that reports the line, what was expected and what was found. Then parse `<program>`, `WAZZUP`, declarations, `VISIBLE`, `GIMMEH`, `R` and `IS NOW A`. Show the parse result and errors in the GUI console. |
-| **M2: expressions** | Expression part of `parser.py` | Arithmetic, boolean and comparison operations, `SMOOSH`, `MAEK`, `ALL OF` / `ANY OF` with `MKAY`, function-call expressions, and the nesting rules. |
-| **M3: control flow** | Flow-control part of `parser.py` | `O RLY?` / `YA RLY` / `NO WAI` / `OIC`, `WTF?` / `OMG` / `OMGWTF`, loops, function definitions, `FOUND YR` and `GTFO`. |
+| **Jude: structure** | `src/parser.py` skeleton, program structure, simple statements, GUI hookup | Push the skeleton first: a `Parser` class with `peek`, `advance` and `expect` helpers, and a `ParserError` in `errors.py` that reports the line, what was expected and what was found. Then parse `<program>`, `WAZZUP`, declarations, `VISIBLE`, `GIMMEH`, `R` and `IS NOW A`. Show the parse result and errors in the GUI console. |
+| **Lakeisha: expressions** | Expression part of `parser.py` | Arithmetic, boolean and comparison operations, `SMOOSH`, `MAEK`, `ALL OF` / `ANY OF` with `MKAY`, function-call expressions, and the nesting rules. |
+| **Eliza: control flow** | Flow-control part of `parser.py` | `O RLY?` / `YA RLY` / `NO WAI` / `OIC`, `WTF?` / `OMG` / `OMGWTF`, loops, function definitions, `FOUND YR` and `GTFO`. |
 
 Every member also writes tests for their own part: valid programs, and invalid programs that must be rejected.
 
 ### Handoffs
 
-- **M1 → M2 and M3:** the parser skeleton (helpers and `ParserError`). M1 pushes it first, so M2 and M3 can start.
-- **M2 → M1 and M3:** a function that parses one expression, used wherever a statement needs a value.
-- **M3 → M1:** function definitions, which M1's program-level parser calls before `HAI` and after `KTHXBYE`.
-- **All → M1:** each part gets merged through a pull request and connected to the GUI by M1.
+- **Jude → Lakeisha and Eliza:** the parser skeleton (helpers and `ParserError`). Jude pushes it first, so Lakeisha and Eliza can start.
+- **Lakeisha → Jude and Eliza:** a function that parses one expression, used wherever a statement needs a value.
+- **Eliza → Jude:** function definitions, which Jude's program-level parser calls before `HAI` and after `KTHXBYE`.
+- **All → Jude:** each part gets merged through a pull request and connected to the GUI by Jude.
 
 ### Strictness rules
 
@@ -139,10 +139,10 @@ Every member also writes tests for their own part: valid programs, and invalid p
 ```mermaid
 flowchart TD
     K["Kickoff (all)<br/>Parser design decisions"]
-    S["M1: parser skeleton<br/>Cursor, errors, AST nodes"]
-    A["M1: statements<br/>Program, declarations"]
-    B["M2: expressions<br/>Operators, nesting rules"]
-    C["M3: control flow<br/>Loops, switch, functions"]
+    S["Jude: parser skeleton<br/>Cursor, errors, AST nodes"]
+    A["Jude: statements<br/>Program, declarations"]
+    B["Lakeisha: expressions<br/>Operators, nesting rules"]
+    C["Eliza: control flow<br/>Loops, switch, functions"]
     I["Integrate (all)<br/>Parser, GUI, strict tests"]
     D{"Strict tests pass?"}
     Z["Parser done<br/>Ready for interpreter"]
