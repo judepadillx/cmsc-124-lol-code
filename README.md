@@ -75,7 +75,7 @@ python main.py
 
 ## Team Roles
 ### Lexical Analyzer
-| Person	| Field | Owns | Tasks |
+| Member	| Field | Owns | Tasks |
 | -- | -- | -- | -- |
 | Jude | scanner | src/lexer.py | The Token class, the scan loop that walks the source left to right, whitespace skipping, line-number tracking, and an error for text that matches no pattern |
 | Lakeisha | patterns	| The pattern table | Turn the PR01 regexes into an ordered table. Handle multi-word keywords, YARN with spaces, and BTW and OBTW...TLDR comments |
@@ -111,11 +111,11 @@ flowchart TD
 
 ### Syntax Analyzer
 
-| Member | Owns | Tasks |
-|---|---|---|
-| **Jude: structure** | `src/parser.py` skeleton, program structure, simple statements, GUI hookup | Push the skeleton first: a `Parser` class with `peek`, `advance` and `expect` helpers, and a `ParserError` in `errors.py` that reports the line, what was expected and what was found. Then parse `<program>`, `WAZZUP`, declarations, `VISIBLE`, `GIMMEH`, `R` and `IS NOW A`. Show the parse result and errors in the GUI console. |
-| **Lakeisha: expressions** | Expression part of `parser.py` | Arithmetic, boolean and comparison operations, `SMOOSH`, `MAEK`, `ALL OF` / `ANY OF` with `MKAY`, function-call expressions, and the nesting rules. |
-| **Eliza: control flow** | Flow-control part of `parser.py` | `O RLY?` / `YA RLY` / `NO WAI` / `OIC`, `WTF?` / `OMG` / `OMGWTF`, loops, function definitions, `FOUND YR` and `GTFO`. |
+| Member	| Field | Owns | Tasks |
+|---|---|---|---|
+| Jude | structure | `src/parser.py` skeleton, program structure, simple statements, GUI hookup | Push the skeleton first: a `Parser` class with `peek`, `advance` and `expect` helpers, and a `ParserError` in `errors.py` that reports the line, what was expected and what was found. Then parse `<program>`, `WAZZUP`, declarations, `VISIBLE`, `GIMMEH`, `R` and `IS NOW A`. Show the parse result and errors in the GUI console. |
+| Lakeisha | expressions | Expression part of `parser.py` | Arithmetic, boolean and comparison operations, `SMOOSH`, `MAEK`, `ALL OF` / `ANY OF` with `MKAY`, function-call expressions, and the nesting rules. |
+| Eliza | control flow*| Flow-control part of `parser.py` | `O RLY?` / `YA RLY` / `NO WAI` / `OIC`, `WTF?` / `OMG` / `OMGWTF`, loops, function definitions, `FOUND YR` and `GTFO`. |
 
 Every member also writes tests for their own part: valid programs, and invalid programs that must be rejected.
 
