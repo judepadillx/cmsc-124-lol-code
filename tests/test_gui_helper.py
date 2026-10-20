@@ -7,7 +7,7 @@ Run with: python -m unittest -v
 import unittest
 from types import SimpleNamespace
 
-from gui_helper import build_symbol_rows
+from src.gui_helper import build_symbol_rows
 
 # Creates a simple token object (name+lexeme) for testing
 def make_token(token_type, lexeme):

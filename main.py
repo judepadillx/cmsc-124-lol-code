@@ -7,9 +7,9 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 
-from lexer import tokenize
-from errors import LexerError, UnsupportedFileError
-from gui_helper import build_symbol_rows
+from src.lexer import tokenize
+from src.errors import LexerError, UnsupportedFileError
+from src.gui_helper import build_symbol_rows
 
 
 class LOLCODEGUI:

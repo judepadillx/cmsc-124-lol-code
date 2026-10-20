@@ -1,8 +1,9 @@
 from enum import Enum, auto
 from dataclasses import dataclass
 import re
-from errors import LexerError, UnsupportedFileError
 from pathlib import Path
+
+from src.errors import LexerError, UnsupportedFileError
 
 class TokenType(Enum):
     """
