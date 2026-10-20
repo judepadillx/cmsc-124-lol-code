@@ -119,14 +119,14 @@ flowchart TD
 
 Every member also writes tests for their own part: valid programs, and invalid programs that must be rejected.
 
-### Handoffs
+#### Handoffs
 
 - **Jude → Lakeisha and Eliza:** the parser skeleton (helpers and `ParserError`). Jude pushes it first, so Lakeisha and Eliza can start.
 - **Lakeisha → Jude and Eliza:** a function that parses one expression, used wherever a statement needs a value.
 - **Eliza → Jude:** function definitions, which Jude's program-level parser calls before `HAI` and after `KTHXBYE`.
 - **All → Jude:** each part gets merged through a pull request and connected to the GUI by Jude.
 
-### Strictness rules
+#### Strictness rules
 
 1. Stop at the first error and report the line, what was expected and what was found.
 2. `HAI` comes first and `KTHXBYE` last, with only comments and functions outside them.
