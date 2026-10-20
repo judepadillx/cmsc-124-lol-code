@@ -34,8 +34,6 @@ A lexical analyzer, syntax analyzer, and interpreter for **LOLCode**, with a gra
 
 ## Project Structure
 
-> Proposed layout. Adjust it as a team before the first commit.
-
 ```
 lolcode-interpreter/
 ├── src/
@@ -111,7 +109,62 @@ flowchart TD
     class K,M,X,D,Z step
 ```
 
+### Syntax Analyzer
+
+| Member | Owns | Tasks |
+|---|---|---|
+| **M1: structure** | `src/parser.py` skeleton, program structure, simple statements, GUI hookup | Push the skeleton first: a `Parser` class with `peek`, `advance` and `expect` helpers, and a `ParserError` in `errors.py` that reports the line, what was expected and what was found. Then parse `<program>`, `WAZZUP`, declarations, `VISIBLE`, `GIMMEH`, `R` and `IS NOW A`. Show the parse result and errors in the GUI console. |
+| **M2: expressions** | Expression part of `parser.py` | Arithmetic, boolean and comparison operations, `SMOOSH`, `MAEK`, `ALL OF` / `ANY OF` with `MKAY`, function-call expressions, and the nesting rules. |
+| **M3: control flow** | Flow-control part of `parser.py` | `O RLY?` / `YA RLY` / `NO WAI` / `OIC`, `WTF?` / `OMG` / `OMGWTF`, loops, function definitions, `FOUND YR` and `GTFO`. |
+
+Every member also writes tests for their own part: valid programs, and invalid programs that must be rejected.
+
+### Handoffs
+
+- **M1 → M2 and M3:** the parser skeleton (helpers and `ParserError`). M1 pushes it first, so M2 and M3 can start.
+- **M2 → M1 and M3:** a function that parses one expression, used wherever a statement needs a value.
+- **M3 → M1:** function definitions, which M1's program-level parser calls before `HAI` and after `KTHXBYE`.
+- **All → M1:** each part gets merged through a pull request and connected to the GUI by M1.
+
+### Strictness rules
+
+1. Stop at the first error and report the line, what was expected and what was found.
+2. `HAI` comes first and `KTHXBYE` last, with only comments and functions outside them.
+3. `WAZZUP` appears once, right after `HAI`, and `I HAS A` is only allowed inside it.
+4. Every statement ends in a `NEWLINE`, and no tokens may be left over.
+5. Operations need the exact operand count, `AN` between operands, and `MKAY` for `ALL OF`, `ANY OF` and function calls.
+6. `ALL OF` / `ANY OF` can't nest in each other, and `SMOOSH`, `ALL OF` and `ANY OF` can't be operands of other operations.
+7. Blocks need the correct order and closing keyword, `GTFO` only inside a loop, switch or function, `FOUND YR` only inside a function, and matching loop labels.
+
+```mermaid
+flowchart TD
+    K["Kickoff (all)<br/>Parser design decisions"]
+    S["M1: parser skeleton<br/>Cursor, errors, AST nodes"]
+    A["M1: statements<br/>Program, declarations"]
+    B["M2: expressions<br/>Operators, nesting rules"]
+    C["M3: control flow<br/>Loops, switch, functions"]
+    I["Integrate (all)<br/>Parser, GUI, strict tests"]
+    D{"Strict tests pass?"}
+    Z["Parser done<br/>Ready for interpreter"]
+
+    K --> S
+    S --> A
+    S --> B
+    S --> C
+    A --> I
+    B --> I
+    C --> I
+    I --> D
+    D -- "No: fix bugs" --> I
+    D -- "Yes" --> Z
+
+    classDef track fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef step fill:#F1EFE8,stroke:#5F5E5A,color:#444441
+    class A,B,C track
+    class K,S,I,D,Z step
+
 ---
+```
 
 ## Collaboration Guidelines
 
