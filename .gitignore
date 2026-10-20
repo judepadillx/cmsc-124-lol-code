@@ -1,1 +1,8 @@
+# Python Cache
 src/__pycache__/*
+
+# Issues folder
+.issues
+
+# Script for automated issue 
+gh-issue-sync.ps1
