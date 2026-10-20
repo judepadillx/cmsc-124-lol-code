@@ -162,8 +162,6 @@ flowchart TD
     classDef step fill:#F1EFE8,stroke:#5F5E5A,color:#444441
     class A,B,C track
     class K,S,I,D,Z step
-
----
 ```
 
 ## Collaboration Guidelines
