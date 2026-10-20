@@ -278,11 +278,3 @@ def run_lol_code(path):
         content = file.read()
 
         tokenize(content)
-
-# Test the scanner using the sample LOLCODE files
-if __name__ == "__main__":
-    run_lol_code(Path("test/samples/variables.lol"))
-    run_lol_code(Path("test/samples/math.lol"))
-    run_lol_code(Path("test/samples/if_switch.lol"))
-    run_lol_code(Path("test/samples/loops.lol"))
-    print("All four sample files were tokenized successfully.")
