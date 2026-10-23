@@ -6,3 +6,6 @@ src/__pycache__/*
 
 # Script for automated issue 
 gh-issue-sync.ps1
+
+# Scratch python file
+scratch.py

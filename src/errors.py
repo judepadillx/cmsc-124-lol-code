@@ -1,7 +1,14 @@
+class UnsupportedFileError(Exception):
+    """Exception raised when an unsupported file format is provided."""
+    pass
+
 class LexerError(Exception):
     """Raised when the lexer cannot tokenize the next line."""
     pass
 
-class UnsupportedFileError(Exception):
-    """Exception raised when an unsupported file format is provided."""
-    pass
+class ParserError(Exception):
+    def __init__(self, line_num, expected_token_type, found_token_type):
+        super().__init__(f"Error at Line {line_num}: Expected '{expected_token_type}' but found '{found_token_type}'.")
+        self.line_num = line_num
+        self.expected = expected_token_type
+        self.found = found_token_type
