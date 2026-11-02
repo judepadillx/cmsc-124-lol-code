@@ -8,8 +8,10 @@ from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 
 from src.lexer import tokenize
-from src.errors import LexerError, UnsupportedFileError
+from src.errors import LexerError, ParserError, UnsupportedFileError
 from src.gui_helper import build_symbol_rows
+from src.parser import Parser
+
 
 
 class LOLCODEGUI:
@@ -154,6 +156,10 @@ class LOLCODEGUI:
         try:
             # Tokenize the source code
             tokens = tokenize(code)
+
+            # Syntax analysis, initialize the parser
+            parser = Parser(tokens)
+            parser.parse_program()
 
             # Display the tokens in the lexeme table
             for token in tokens:
