@@ -106,9 +106,11 @@ class LOLCODEGUI:
             ]
         )
 
-        if file_path:
-            self.current_path = Path(file_path)
-
+        if not file_path:
+            return
+        
+        self.current_path = Path(file_path)
+        
         try:
             with open(self.current_path, "r", encoding="utf-8") as file:
                 source_code = file.read()
