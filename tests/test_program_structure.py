@@ -5,6 +5,7 @@ import unittest
 from src.errors import ParserError
 from src.lexer import tokenize
 from src.parser import Parser
+from src.ast_nodes import Operand
 
 
 def parse_program(source):
@@ -46,12 +47,20 @@ class TestDeclaration(unittest.TestCase):
     def test_simple_declaration_is_accepted(self):
         source = "HAI\nWAZZUP\nI HAS A x\nBUHBYE\nKTHXBYE\n"
         result = parse_program(source)
-        self.assertIsNotNone(result)
+        declaration = result.declarations[0]
+        
+        self.assertEqual(len(result.declarations), 1)
+        self.assertEqual(declaration.name, "x")
+        self.assertIsNone(declaration.initial_value)
 
     def test_simple_declaration_with_value_is_accepted(self):
         source = "HAI\nWAZZUP\nI HAS A x ITZ 5\nBUHBYE\nKTHXBYE\n"
         result = parse_program(source)
-        self.assertIsNotNone(result)
+        declaration = result.declarations[0]
+                
+        self.assertEqual(len(result.declarations), 1)
+        self.assertEqual(declaration.name, "x")
+        self.assertEqual(declaration.initial_value, Operand(line_num=3, kind='NUMBR_LITERAL', value='5'))
 
     def test_no_variable_declaration_is_rejected(self):
         source = "HAI\nWAZZUP\nI HAS A\nBUHBYE\nKTHXBYE\n"
