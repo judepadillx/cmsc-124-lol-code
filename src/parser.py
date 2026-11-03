@@ -1,3 +1,24 @@
+from src.ast_nodes import (
+    Assignment,
+    Break,
+    Case,
+    Concatenation,
+    FunctionCall,
+    FunctionDefinition,
+    Gimmeh,
+    If,
+    Loop,
+    Maek,
+    MebbeBranch,
+    Operand,
+    Operation,
+    Program,
+    Return,
+    Switch,
+    TypecastAssignment,
+    VariableDeclaration,
+    Visible,
+)
 from src.errors import ParserError
 from src.lexer import TokenType
 
@@ -91,10 +112,13 @@ class Parser:
         return self.advance()
 
     def parse_program(self):
-        """Parse the entire program and return a parse tree."""
+        """Parse the entire program and return a Program node."""
+
+        # Comment-only lines may come before HAI (they leave NEWLINE tokens behind)
+        self.skip_newlines()
 
         # HAI must be the first token
-        self.expect(TokenType.HAI)
+        hai_token = self.expect(TokenType.HAI)
         self.expect(TokenType.NEWLINE)
 
         self.skip_newlines()
@@ -138,15 +162,11 @@ class Parser:
             current_token = self.peek()
             raise ParserError(current_token.line_num, "End of Code", current_token.type)
 
-        return {
-            "type": "PROGRAM",
-            "declarations": declarations,
-            "statements": statements,
-        }
+        return Program(hai_token.line_num, declarations, statements)
 
     def parse_variable_declaration(self):
-        """Parse a variable declaration and return a parse tree node."""
-        self.expect(TokenType.I_HAS_A)
+        """Parse a variable declaration and return a VariableDeclaration node."""
+        keyword = self.expect(TokenType.I_HAS_A)
         variable_token = self.expect(TokenType.VARIABLE_IDENTIFIER)
 
         # Check for optional initialization
@@ -158,14 +178,10 @@ class Parser:
 
         self.expect(TokenType.NEWLINE)
 
-        return {
-            "type": "VARIABLE_DECLARATION",
-            "name": variable_token.lexeme,
-            "initial_value": initial_value,
-        }
+        return VariableDeclaration(keyword.line_num, variable_token.lexeme, initial_value)
 
     def parse_statement(self):
-        """Parse a statement and return a parse tree node."""
+        """Parse a statement and return its node."""
         current_token = self.peek()
 
         # Error if statement is missing
@@ -228,34 +244,31 @@ class Parser:
             return expression
 
     def parse_visible(self):
-        """Parse a VISIBLE statement and return a parse tree node."""
-        self.expect(TokenType.VISIBLE)
+        """Parse a VISIBLE statement and return a Visible node."""
+        keyword = self.expect(TokenType.VISIBLE)
 
         # Parse the first expression
-        self.parse_expression()
+        operands = [self.parse_expression(allow_concatenation=True)]
 
         # Parse additional expressions separated by AN
         while self.peek() is not None and self.peek().type == TokenType.AN:
             self.advance()
-            self.parse_expression()
+            operands.append(self.parse_expression(allow_concatenation=True))
 
         self.expect(TokenType.NEWLINE)
 
-        return {"type": "VISIBLE"}
+        return Visible(keyword.line_num, operands)
 
     def parse_gimmeh(self):
-        """Parse a GIMMEH statement and return a parse tree node."""
-        self.expect(TokenType.GIMMEH)
+        """Parse a GIMMEH statement and return a Gimmeh node."""
+        keyword = self.expect(TokenType.GIMMEH)
         variable_token = self.expect(TokenType.VARIABLE_IDENTIFIER)
         self.expect(TokenType.NEWLINE)
 
-        return {
-            "type": "GIMMEH",
-            "variable": variable_token.lexeme,
-        }
-    
+        return Gimmeh(keyword.line_num, variable_token.lexeme)
+
     def parse_assignment(self):
-        """Parse an assignment statement and return a parse tree node."""
+        """Parse an assignment statement and return its node."""
         variable = self.expect(TokenType.VARIABLE_IDENTIFIER)
 
         # Normal assignment
@@ -265,11 +278,7 @@ class Parser:
             expression = self.parse_expression()
             self.expect(TokenType.NEWLINE)
 
-            return {
-                "type": "ASSIGNMENT",
-                "variable": variable.lexeme,
-                "expression": expression,
-            }
+            return Assignment(variable.line_num, variable.lexeme, expression)
 
         # Typecasting assignment
         elif self.peek() is not None and self.peek().type == TokenType.IS_NOW_A:
@@ -277,17 +286,13 @@ class Parser:
             type_token = self.expect(TokenType.TYPE_LITERAL)
             self.expect(TokenType.NEWLINE)
 
-            return {
-                "type": "TYPECAST_ASSIGNMENT",
-                "variable": variable.lexeme,
-                "target_type": type_token.lexeme,
-            }
+            return TypecastAssignment(variable.line_num, variable.lexeme, type_token.lexeme)
 
         else:
             current_token = self.peek()
             if current_token is None:
                 self.expect(TokenType.R)  # Raise error for missing R
-            
+
             raise ParserError(current_token.line_num, "R or IS NOW A", current_token.type)
 
     def skip_newlines(self):
@@ -306,8 +311,8 @@ class Parser:
         return statements
 
     def parse_if_statement(self):
-        """Parse an O RLY? statement and return a parse tree node."""
-        self.expect(TokenType.O_RLY)
+        """Parse an O RLY? statement and return an If node."""
+        keyword = self.expect(TokenType.O_RLY)
         self.expect(TokenType.NEWLINE)
 
         self.block_stack.append("IF")
@@ -316,21 +321,18 @@ class Parser:
         self.expect(TokenType.NEWLINE)
 
         ya_statements = self.parse_statements_until({TokenType.MEBBE, TokenType.NO_WAI, TokenType.OIC})
-        
+
         mebbe_branches = []
         while self.peek() is not None and self.peek().type == TokenType.MEBBE:
-            self.advance()  # Consume MEBBE
-            
+            mebbe_token = self.advance()  # Consume MEBBE
+
             condition = self.parse_expression()
             self.expect(TokenType.NEWLINE)
 
             statements = self.parse_statements_until({TokenType.MEBBE, TokenType.NO_WAI, TokenType.OIC})
 
-            mebbe_branches.append({
-                "condition": condition,
-                "statements": statements,
-            })
-        
+            mebbe_branches.append(MebbeBranch(mebbe_token.line_num, condition, statements))
+
         no_wai_statements = []
         if self.peek() is not None and self.peek().type == TokenType.NO_WAI:
             self.advance()  # Consume NO WAI
@@ -343,17 +345,11 @@ class Parser:
 
         self.block_stack.pop()
 
-        return {
-            "type": "IF",
-            "ya_rly": ya_statements,
-            "mebbe": mebbe_branches,
-            "no_wai": no_wai_statements,
-        }
-
+        return If(keyword.line_num, ya_statements, mebbe_branches, no_wai_statements)
 
     def parse_switch_statement(self):
-        """Parse a WTF? statement and return a parse tree node."""
-        self.expect(TokenType.WTF)
+        """Parse a WTF? statement and return a Switch node."""
+        keyword = self.expect(TokenType.WTF)
         self.expect(TokenType.NEWLINE)
 
         self.block_stack.append("SWITCH")
@@ -363,17 +359,14 @@ class Parser:
         has_default = False
 
         while self.peek() is not None and self.peek().type == TokenType.OMG:
-            self.advance()  # Consume OMG
+            omg_token = self.advance()  # Consume OMG
 
             case_value = self.parse_expression()
             self.expect(TokenType.NEWLINE)
 
             statements = self.parse_statements_until({TokenType.OMG, TokenType.OMGWTF, TokenType.OIC})
 
-            cases.append({
-                "value": case_value,
-                "statements": statements,
-            })
+            cases.append(Case(omg_token.line_num, case_value, statements))
 
         if not cases:
             current_token = self.peek()
@@ -381,7 +374,7 @@ class Parser:
                 self.expect(TokenType.OMG)  # Raise error for missing OMG
 
             raise ParserError(current_token.line_num, "OMG", current_token.type)
-        
+
         if self.peek() is not None and self.peek().type == TokenType.OMGWTF:
             self.advance()  # Consume OMGWTF
             self.expect(TokenType.NEWLINE)
@@ -394,27 +387,28 @@ class Parser:
 
         self.block_stack.pop()
 
-        return {
-            "type": "SWITCH",
-            "cases": cases,
-            "default": default_statements if has_default else None,
-        }
+        return Switch(
+            keyword.line_num,
+            cases,
+            default_statements if has_default else None,
+        )
 
     def parse_loop_statement(self):
-        self.expect(TokenType.IM_IN_YR)
+        """Parse an IM IN YR loop and return a Loop node."""
+        keyword = self.expect(TokenType.IM_IN_YR)
         loop_name = self.expect(TokenType.VARIABLE_IDENTIFIER)
         current_token = self.peek()
 
         if current_token is None:
-            self.expect(TokenType.UPPIN) 
-        
+            self.expect(TokenType.UPPIN)
+
         if current_token.type not in {TokenType.UPPIN, TokenType.NERFIN}:
             raise ParserError(current_token.line_num, "UPPIN or NERFIN", current_token.type)
-        
+
         operation = self.advance()  # Consume UPPIN or NERFIN
         self.expect(TokenType.YR)
         variable = self.expect(TokenType.VARIABLE_IDENTIFIER)
-        
+
         current_token = self.peek()
         if current_token is None:
             self.expect(TokenType.TIL)
@@ -439,22 +433,22 @@ class Parser:
         self.expect(TokenType.NEWLINE)
         self.block_stack.pop()
 
-        return {
-            "type": "LOOP",
-            "name": loop_name.lexeme,
-            "operation": operation.lexeme,
-            "variable": variable.lexeme,
-            "condition_type": condition_type.lexeme,
-            "condition": condition,
-            "statements": statements,
-        }
+        return Loop(
+            keyword.line_num,
+            loop_name.lexeme,
+            operation.lexeme,
+            variable.lexeme,
+            condition_type.lexeme,
+            condition,
+            statements,
+        )
 
     def parse_break_statement(self):
-        """Parse a GTFO statement and return a parse tree node."""
+        """Parse a GTFO statement and return a Break node."""
         token = self.expect(TokenType.GTFO)
 
         if not any(block in {"LOOP", "SWITCH", "FUNCTION"}
-                for block in self.block_stack):
+                   for block in self.block_stack):
             raise ParserError(
                 token.line_num,
                 "GTFO inside a loop, switch, or function",
@@ -463,13 +457,10 @@ class Parser:
 
         self.expect(TokenType.NEWLINE)
 
-        return {
-            "type": "GTFO"
-        }
-
+        return Break(token.line_num)
 
     def parse_return_statement(self):
-        """Parse a FOUND YR statement and return a parse tree node."""
+        """Parse a FOUND YR statement and return a Return node."""
         token = self.expect(TokenType.FOUND_YR)
 
         if "FUNCTION" not in self.block_stack:
@@ -483,14 +474,11 @@ class Parser:
 
         self.expect(TokenType.NEWLINE)
 
-        return {
-            "type": "RETURN",
-            "expression": expression
-        }
+        return Return(token.line_num, expression)
 
     def parse_function_definition(self):
-        """Parse a HOW IZ I statement and return a parse tree node."""
-        self.expect(TokenType.HOW_IZ_I)
+        """Parse a HOW IZ I statement and return a FunctionDefinition node."""
+        keyword = self.expect(TokenType.HOW_IZ_I)
 
         function_name = self.expect(TokenType.VARIABLE_IDENTIFIER)
 
@@ -522,35 +510,33 @@ class Parser:
 
         self.block_stack.pop()
 
-        return {
-            "type": "FUNCTION_DEFINITION",
-            "name": function_name.lexeme,
-            "parameters": parameters,
-            "statements": statements
-        }
+        return FunctionDefinition(
+            keyword.line_num,
+            function_name.lexeme,
+            parameters,
+            statements,
+        )
 
-
-    def parse_expression(self):
-        """Parse one expression and return a small nested parse tree."""
+    def parse_expression(self, allow_concatenation=False):
+        """Parse one expression and return its node."""
         first_operand = self._parse_expression()
+
+        # Allow + only in VISIBLE statements
+        if not allow_concatenation:
+            return first_operand
 
         operands = [first_operand]
 
+        # Read additional expressions separated by +
         while self.peek() is not None and self.peek().type == TokenType.PLUS:
-            operator = self.advance()
-
-            next_operand = self._parse_expression(as_operand=True)
-            operands.append(next_operand)
+            self.advance()
+            operands.append(self._parse_expression())
 
         if len(operands) == 1:
             return first_operand
+        return Concatenation(first_operand.line_num, operands)
 
-        return {
-            "type": "CONCATENATION",
-            "operands": operands
-        }
-
-    def _parse_expression(self, as_operand=False, in_multi_boolean=False):
+    def _parse_expression(self, as_operand=False, in_multi_boolean=False, in_function_argument=False):
         current_token = self.peek()
 
         # Report an error if an operator is missing its operand
@@ -581,29 +567,30 @@ class Parser:
         # Variables and literals are the simplest expressions
         if current_token.type in OPERAND_TYPES:
             self.advance()
-            return {
-                "type": current_token.type.name,
-                "value": current_token.lexeme,
-            }
+            return Operand(
+                current_token.line_num,
+                current_token.type.name,
+                current_token.lexeme,
+            )
 
         # Arithmetic, boolean and comparison operators take two operands
         if current_token.type in (
             ARITHMETIC_OPERATORS | BOOLEAN_BINARY_OPERATORS | COMPARISON_OPERATORS
         ):
-            return self._parse_binary_operation(in_multi_boolean)
+            return self._parse_binary_operation(in_multi_boolean=False)
 
         # NOT takes one operand
         if current_token.type == TokenType.NOT:
             operator_token = self.advance()
             operand = self._parse_expression(
                 as_operand=True,
-                in_multi_boolean=in_multi_boolean,
+                in_multi_boolean=False,
             )
             return self._make_operation(operator_token, [operand])
 
         # SMOOSH accepts one or more operands separated by AN
         if current_token.type == TokenType.SMOOSH:
-            return self._parse_smoosh()
+            return self._parse_smoosh(in_function_argument=in_function_argument)
 
         # MAEK takes an expression and a type, with an optional A
         if current_token.type == TokenType.MAEK:
@@ -637,7 +624,7 @@ class Parser:
 
         return self._make_operation(operator_token, [first_operand, second_operand])
 
-    def _parse_smoosh(self):
+    def _parse_smoosh(self, in_function_argument=False):
         operator_token = self.advance()
         operands = []
 
@@ -645,6 +632,13 @@ class Parser:
         operands.append(self._parse_expression(as_operand=True))
 
         while self.peek() is not None and self.peek().type == TokenType.AN:
+            # Leave AN YR for the next function argument
+            if (
+                in_function_argument
+                and self.pos + 1 < len(self.tokens)
+                and self.tokens[self.pos + 1].type == TokenType.YR
+            ):
+                break
             self.advance()
             operands.append(self._parse_expression(as_operand=True))
 
@@ -666,12 +660,12 @@ class Parser:
         # A type name must always follow the value
         type_token = self.expect(TokenType.TYPE_LITERAL)
 
-        return {
-            "type": "MAEK",
-            "operator": operator_token.lexeme,
-            "operand": operand,
-            "target_type": type_token.lexeme,
-        }
+        return Maek(
+            operator_token.line_num,
+            operator_token.lexeme,
+            operand,
+            type_token.lexeme,
+        )
 
     def _parse_multi_boolean(self):
         operator_token = self.advance()
@@ -728,31 +722,32 @@ class Parser:
         if self.peek() is not None and self.peek().type != TokenType.MKAY:
             self.expect(TokenType.YR)
             arguments.append(self._parse_expression(
-                as_operand=True,
                 in_multi_boolean=in_multi_boolean,
+                in_function_argument=True,
             ))
 
             while self.peek() is not None and self.peek().type == TokenType.AN:
                 self.advance()
                 self.expect(TokenType.YR)
                 arguments.append(self._parse_expression(
-                    as_operand=True,
                     in_multi_boolean=in_multi_boolean,
+                    in_function_argument=True,
                 ))
 
         # MKAY is required even when there are no arguments
         self.expect(TokenType.MKAY)
 
-        return {
-            "type": "FUNCTION_CALL",
-            "operator": operator_token.lexeme,
-            "name": function_name.lexeme,
-            "arguments": arguments,
-        }
+        return FunctionCall(
+            operator_token.line_num,
+            operator_token.lexeme,
+            function_name.lexeme,
+            arguments,
+        )
 
     def _make_operation(self, operator_token, operands):
-        return {
-            "type": operator_token.type.name,
-            "operator": operator_token.lexeme,
-            "operands": operands,
-        }
+        return Operation(
+            operator_token.line_num,
+            operator_token.type.name,
+            operator_token.lexeme,
+            operands,
+        )

@@ -106,9 +106,11 @@ class LOLCODEGUI:
             ]
         )
 
-        if file_path:
-            self.current_path = Path(file_path)
-
+        if not file_path:
+            return
+        
+        self.current_path = Path(file_path)
+        
         try:
             with open(self.current_path, "r", encoding="utf-8") as file:
                 source_code = file.read()
@@ -178,12 +180,12 @@ class LOLCODEGUI:
             self.console.delete("1.0", tk.END)
             self.console.insert(
                 tk.END,
-                "Tokenization successful!\n"
+                "Parsing successful!\n"
                 + str(len(tokens))
                 + " tokens found."
             )
             self.console.config(state=tk.DISABLED)
-
+                
             # Display the detected variable declarations
             symbol_rows = build_symbol_rows(tokens)
 
@@ -194,24 +196,17 @@ class LOLCODEGUI:
                     values=(variable, value, value_type)
                 )
 
-            # Display a success message in the console
-            self.console.config(state=tk.NORMAL)
-            self.console.delete("1.0", tk.END)
-            self.console.insert(
-                tk.END,
-                "Tokenization successful!\n"
-                + str(len(tokens))
-                + " tokens found."
-            )
-            self.console.config(state=tk.DISABLED)
-
         except LexerError as error:
             # Display the lexer error in the console
             self.console.config(state=tk.NORMAL)
             self.console.delete("1.0", tk.END)
             self.console.insert(tk.END, str(error))
             self.console.config(state=tk.DISABLED)
-
+        except ParserError as error:
+            self.console.config(state=tk.NORMAL)
+            self.console.delete("1.0", tk.END)
+            self.console.insert(tk.END, str(error))
+            self.console.config(state=tk.DISABLED)
         except Exception as error:
             # Display unexpected errors
             self.console.config(state=tk.NORMAL)
