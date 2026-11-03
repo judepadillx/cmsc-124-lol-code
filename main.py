@@ -180,12 +180,12 @@ class LOLCODEGUI:
             self.console.delete("1.0", tk.END)
             self.console.insert(
                 tk.END,
-                "Tokenization successful!\n"
+                "Parsing successful!\n"
                 + str(len(tokens))
                 + " tokens found."
             )
             self.console.config(state=tk.DISABLED)
-
+                
             # Display the detected variable declarations
             symbol_rows = build_symbol_rows(tokens)
 
@@ -195,17 +195,6 @@ class LOLCODEGUI:
                     tk.END,
                     values=(variable, value, value_type)
                 )
-
-            # Display a success message in the console
-            self.console.config(state=tk.NORMAL)
-            self.console.delete("1.0", tk.END)
-            self.console.insert(
-                tk.END,
-                "Tokenization successful!\n"
-                + str(len(tokens))
-                + " tokens found."
-            )
-            self.console.config(state=tk.DISABLED)
 
         except LexerError as error:
             # Display the lexer error in the console
