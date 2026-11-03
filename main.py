@@ -211,7 +211,11 @@ class LOLCODEGUI:
             self.console.delete("1.0", tk.END)
             self.console.insert(tk.END, str(error))
             self.console.config(state=tk.DISABLED)
-
+        except ParserError as error:
+            self.console.config(state=tk.NORMAL)
+            self.console.delete("1.0", tk.END)
+            self.console.insert(tk.END, str(error))
+            self.console.config(state=tk.DISABLED)
         except Exception as error:
             # Display unexpected errors
             self.console.config(state=tk.NORMAL)
