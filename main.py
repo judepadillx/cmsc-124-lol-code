@@ -46,16 +46,23 @@ class LOLCODEGUI:
         editor_frame = ttk.LabelFrame(left_panel, text="Code Editor", padding=5)
         editor_frame.pack(fill=tk.BOTH, expand=True)
 
-        self.editor = tk.Text(editor_frame, wrap=tk.NONE, undo=True, font=("Consolas", 11))
-        editor_scroll_y = ttk.Scrollbar(editor_frame, orient=tk.VERTICAL, command=self.editor.yview)
-        editor_scroll_x = ttk.Scrollbar(editor_frame, orient=tk.HORIZONTAL, command=self.editor.xview)
-        self.editor.configure(yscrollcommand=editor_scroll_y.set, xscrollcommand=editor_scroll_x.set)
+        self.line_numbers = tk.Text(editor_frame, width=4, state=tk.DISABLED, takefocus=0, font=("Consolas", 11), background="#f0f0f0", foreground="#666666", wrap=tk.NONE, cursor="arrow",)
+        self.line_numbers.tag_configure("right", justify="right")
 
-        self.editor.grid(row=0, column=0, sticky="nsew")
-        editor_scroll_y.grid(row=0, column=1, sticky="ns")
-        editor_scroll_x.grid(row=1, column=0, sticky="ew")
+        self.editor = tk.Text(editor_frame, wrap=tk.NONE, undo=True, font=("Consolas", 11))
+        self.editor_scroll_y = ttk.Scrollbar(editor_frame, orient=tk.VERTICAL, command=self.scroll_both)
+        editor_scroll_x = ttk.Scrollbar(editor_frame, orient=tk.HORIZONTAL, command=self.editor.xview)
+        self.editor.configure(yscrollcommand=self.on_editor_scroll, xscrollcommand=editor_scroll_x.set)
+        
+        self.line_numbers.grid(row=0, column=0, sticky="ns")
+        self.editor.grid(row=0, column=1, sticky="nsew")
+        self.editor_scroll_y.grid(row=0, column=2, sticky="ns")
+        editor_scroll_x.grid(row=1, column=1, sticky="ew")
         editor_frame.rowconfigure(0, weight=1)
         editor_frame.columnconfigure(0, weight=1)
+
+        self.editor.bind("<KeyRelease>", self.update_line_numbers)
+        self.update_line_numbers()
 
         # Run button
         run_bar = ttk.Frame(left_panel)
@@ -95,6 +102,27 @@ class LOLCODEGUI:
         self.console.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         console_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
+    def update_line_numbers(self, event=None):
+        """Rewrite the line number column to match the editor's line count."""
+        last_line = int(self.editor.index("end-1c").split(".")[0])
+        numbers = "\n".join(str(n) for n in range(1, last_line + 1))
+
+        self.line_numbers.config(state=tk.NORMAL)
+        self.line_numbers.delete("1.0", tk.END)
+        self.line_numbers.insert("1.0", numbers, "right")
+        self.line_numbers.config(state=tk.DISABLED)
+        self.line_numbers.yview_moveto(self.editor.yview()[0])
+
+    def scroll_both(self, *args):
+        """Scrollbar callback: scroll the editor and the numbers together."""
+        self.editor.yview(*args)
+        self.line_numbers.yview(*args)
+
+    def on_editor_scroll(self, first, last):
+        """Editor callback: move the scrollbar and keep the numbers aligned."""
+        self.editor_scroll_y.set(first, last)
+        self.line_numbers.yview_moveto(first)
+
     # Opens a file dialog to select a LOLCODE source file and loads its content into the editor
     def open_file(self):
         file_path = filedialog.askopenfilename(
@@ -117,6 +145,7 @@ class LOLCODEGUI:
 
             self.editor.delete("1.0", tk.END)
             self.editor.insert("1.0", source_code)
+            self.update_line_numbers()
             self.file_label.config(text=self.current_path.name)
 
         except (OSError, UnicodeError) as error:
