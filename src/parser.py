@@ -248,12 +248,12 @@ class Parser:
         keyword = self.expect(TokenType.VISIBLE)
 
         # Parse the first expression
-        operands = [self.parse_expression()]
+        operands = [self.parse_expression(allow_concatenation=True)]
 
         # Parse additional expressions separated by AN
         while self.peek() is not None and self.peek().type == TokenType.AN:
             self.advance()
-            operands.append(self.parse_expression())
+            operands.append(self.parse_expression(allow_concatenation=True))
 
         self.expect(TokenType.NEWLINE)
 
@@ -517,24 +517,26 @@ class Parser:
             statements,
         )
 
-    def parse_expression(self):
+    def parse_expression(self, allow_concatenation=False):
         """Parse one expression and return its node."""
         first_operand = self._parse_expression()
 
+        # Allow + only in VISIBLE statements
+        if not allow_concatenation:
+            return first_operand
+
         operands = [first_operand]
 
+        # Read additional expressions separated by +
         while self.peek() is not None and self.peek().type == TokenType.PLUS:
-            operator = self.advance()
-
-            next_operand = self._parse_expression(as_operand=True)
-            operands.append(next_operand)
+            self.advance()
+            operands.append(self._parse_expression())
 
         if len(operands) == 1:
             return first_operand
-
         return Concatenation(first_operand.line_num, operands)
 
-    def _parse_expression(self, as_operand=False, in_multi_boolean=False):
+    def _parse_expression(self, as_operand=False, in_multi_boolean=False, in_function_argument=False):
         current_token = self.peek()
 
         # Report an error if an operator is missing its operand
@@ -575,20 +577,20 @@ class Parser:
         if current_token.type in (
             ARITHMETIC_OPERATORS | BOOLEAN_BINARY_OPERATORS | COMPARISON_OPERATORS
         ):
-            return self._parse_binary_operation(in_multi_boolean)
+            return self._parse_binary_operation(in_multi_boolean=False)
 
         # NOT takes one operand
         if current_token.type == TokenType.NOT:
             operator_token = self.advance()
             operand = self._parse_expression(
                 as_operand=True,
-                in_multi_boolean=in_multi_boolean,
+                in_multi_boolean=False,
             )
             return self._make_operation(operator_token, [operand])
 
         # SMOOSH accepts one or more operands separated by AN
         if current_token.type == TokenType.SMOOSH:
-            return self._parse_smoosh()
+            return self._parse_smoosh(in_function_argument=in_function_argument)
 
         # MAEK takes an expression and a type, with an optional A
         if current_token.type == TokenType.MAEK:
@@ -622,7 +624,7 @@ class Parser:
 
         return self._make_operation(operator_token, [first_operand, second_operand])
 
-    def _parse_smoosh(self):
+    def _parse_smoosh(self, in_function_argument=False):
         operator_token = self.advance()
         operands = []
 
@@ -630,6 +632,13 @@ class Parser:
         operands.append(self._parse_expression(as_operand=True))
 
         while self.peek() is not None and self.peek().type == TokenType.AN:
+            # Leave AN YR for the next function argument
+            if (
+                in_function_argument
+                and self.pos + 1 < len(self.tokens)
+                and self.tokens[self.pos + 1].type == TokenType.YR
+            ):
+                break
             self.advance()
             operands.append(self._parse_expression(as_operand=True))
 
@@ -713,16 +722,16 @@ class Parser:
         if self.peek() is not None and self.peek().type != TokenType.MKAY:
             self.expect(TokenType.YR)
             arguments.append(self._parse_expression(
-                as_operand=True,
                 in_multi_boolean=in_multi_boolean,
+                in_function_argument=True,
             ))
 
             while self.peek() is not None and self.peek().type == TokenType.AN:
                 self.advance()
                 self.expect(TokenType.YR)
                 arguments.append(self._parse_expression(
-                    as_operand=True,
                     in_multi_boolean=in_multi_boolean,
+                    in_function_argument=True,
                 ))
 
         # MKAY is required even when there are no arguments
