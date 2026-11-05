@@ -246,7 +246,7 @@ def tokenize(code):
 
                 else:
                     # Create a token using the existing Token class
-                    tokens.append(Token(token_type, match.group().replace("\n", ""), line_count))
+                    tokens.append(Token(token_type, match.group().replace("\n", "\\n"), line_count))
                     pos = match.end()
                     if token_type == TokenType.NEWLINE:
                         line_count += 1
