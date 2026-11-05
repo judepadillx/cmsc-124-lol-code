@@ -1,7 +1,6 @@
 from enum import Enum, auto
 from dataclasses import dataclass
 import re
-from pathlib import Path
 
 from src.errors import LexerError, UnsupportedFileError
 
