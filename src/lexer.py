@@ -262,20 +262,3 @@ def tokenize(code):
             raise LexerError(f"Cannot tokenize on Line {line_count}.\n{code[pos:next_linebreak]}")
 
     return tokens
-
-def run_lol_code(path):
-    """Tries running a valid .lol code file.
-
-    Args:
-        path (Path): The LOLCode path file to run.
-    """
-        
-    # Check if file is in valid format
-    if path.suffix != ".lol":
-        raise UnsupportedFileError("File type not supported. Allowed formats: .lol")
-
-    # Read .lol file and tokenize
-    with open(path, "r", encoding="utf-8") as file:
-        content = file.read()
-
-        tokenize(content)
