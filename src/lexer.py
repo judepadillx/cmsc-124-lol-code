@@ -4,6 +4,8 @@ import re
 
 from src.errors import LexerError, UnsupportedFileError
 
+SPACES = re.compile(r"[ \t]")
+
 class TokenType(Enum):
     """
         An enumeration of all possible token types in the LOLCODE lexer.
@@ -182,7 +184,6 @@ def tokenize(code):
         Stops at the first position where no pattern matches and raises a LexerError exception.
     """
 
-    spaces = re.compile(r"[ \t]")
     pos = 0
     line_count = 1
     tokens = []
@@ -190,7 +191,7 @@ def tokenize(code):
     while pos < len(code):
 
         # Skip spaces
-        while match := spaces.match(code, pos):
+        while match := SPACES.match(code, pos):
             pos = match.end()
 
         if pos == len(code):
