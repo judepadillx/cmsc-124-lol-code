@@ -74,7 +74,7 @@ python main.py
 **Python version:** 3.14.7
 
 ## Team Roles
-### Lexical Analyzer
+### Lexical Analyzer (Lexer)
 | Member	| Field | Owns | Tasks |
 | -- | -- | -- | -- |
 | Jude | scanner | src/lexer.py | The Token class, the scan loop that walks the source left to right, whitespace skipping, line-number tracking, and an error for text that matches no pattern |
@@ -109,7 +109,7 @@ flowchart TD
     class K,M,X,D,Z step
 ```
 
-### Syntax Analyzer
+### Syntax Analyzer (Parser)
 
 | Member	| Field | Owns | Tasks |
 |---|---|---|---|
@@ -146,6 +146,70 @@ flowchart TD
     I["Integrate (all)<br/>Parser, GUI, strict tests"]
     D{"Strict tests pass?"}
     Z["Parser done<br/>Ready for interpreter"]
+
+    K --> S
+    S --> A
+    S --> B
+    S --> C
+    A --> I
+    B --> I
+    C --> I
+    I --> D
+    D -- "No: fix bugs" --> I
+    D -- "Yes" --> Z
+
+    classDef track fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef step fill:#F1EFE8,stroke:#5F5E5A,color:#444441
+    class A,B,C track
+    class K,S,I,D,Z step
+```
+
+### Semantic Analyzer (Interpreter)
+
+| Member | Field | Owns | Tasks |
+|---|---|---|---|
+| M1 | skeleton, statements, gui | `src/interpreter.py` skeleton, `Environment`, program-level execution, semantic checks, `main.py` and `src/gui_helper.py` | Push the skeleton first: an `Interpreter` class with a dispatch table from node class to method, an `Environment` (variables and `IT`), and `SemanticError` / `LolRuntimeError` in `errors.py`. Then run a `Program` (declarations, statements, function hoisting), `VISIBLE`, `GIMMEH`, `R` and `IS NOW A`. Add the semantic check pass (undeclared and duplicate variables, undefined functions, wrong argument count). Connect the Run button to lexer, parser and interpreter, with console output, `GIMMEH` input and a live symbol table. |
+| M2 | expressions | `src/values.py` and the expression part of `src/interpreter.py` | Value helpers and `evaluate(node)`: literal conversion, all typecasting rules, `MAEK`, arithmetic with NUMBR / NUMBAR results, boolean and comparison operations, `SMOOSH`, `+` concatenation, and `ALL OF` / `ANY OF`. |
+| M3 | control flow | Flow-control and function part of `src/interpreter.py` | `O RLY?` / `YA RLY` / `NO WAI` / `OIC`, `WTF?` / `OMG` / `OMGWTF` with fall-through, loops (`UPPIN` / `NERFIN`, `TIL` / `WILE`, `GTFO`), function definitions and calls (local scope, pass by value, `FOUND YR`, return value into `IT`). |
+
+Every member also writes tests for their own part: programs with expected output, and programs that must fail with a `SemanticError` or `LolRuntimeError`.
+
+#### Design decisions
+
+**Two kinds of error:** `SemanticError` for problems found before running (undeclared variable, duplicate declaration, undefined function, wrong argument count) and `LolRuntimeError` for problems found while running (failed cast, division by zero). The semantic check runs first.
+
+#### Handoffs
+
+- **M1 → M2 and M3:** the interpreter skeleton (dispatch table, `Environment`, error classes). M1 pushes it first, so M2 and M3 can start.
+- **M2 → M1 and M3:** `evaluate(node)` and the cast helpers in `src/values.py`. M1 uses them for `ITZ`, `R` and `VISIBLE`, and M3 uses them for conditions and loop checks.
+- **M3 → M1:** the function table and the call mechanism, which M1's program runner uses to hoist function definitions before running.
+- **All → M1:** each part gets merged through a pull request and connected to the GUI by M1.
+
+#### Semantic rules
+
+1. Every variable is declared in `WAZZUP` before use. Using an undeclared variable or declaring one twice is an error, reported with its line.
+2. Variables are dynamically typed, and an uninitialized variable is `NOOB`, which only casts implicitly to TROOF.
+3. Arithmetic casts YARN and TROOF operands to numbers. The result is NUMBR when both operands are NUMBR and NUMBAR otherwise. A failed cast, or division or modulo by zero, is an error.
+4. Comparisons do no implicit typecasting. NUMBRs compare as integers and NUMBARs as floats.
+5. Boolean operations cast their operands to TROOF.
+6. `SMOOSH` and `VISIBLE` cast their operands to YARN, with NUMBAR truncated to two decimals, and `VISIBLE` adds a newline.
+7. `GIMMEH` stores a YARN in a declared variable.
+8. An expression statement stores its result in `IT`, and `O RLY?` and `WTF?` read `IT`.
+9. `MAEK` returns the converted value without changing the variable. `IS NOW A` and `R MAEK` change the variable.
+10. Loops need a declared numeric variable. `TIL` repeats while the condition is FAIL and `WILE` while it is WIN, and `GTFO` exits.
+11. Functions only see their own parameters and locals, and arguments are passed by value. `FOUND YR` returns a value, `GTFO` returns NOOB, and the return value is stored in `IT`.
+12. The first error stops execution and reports its line.
+
+```mermaid
+flowchart TD
+    K["Kickoff (all)<br/>Value types, error names"]
+    S["M1: interpreter skeleton<br/>Environment, IT, errors"]
+    A["M1: statements and GUI<br/>Run button, console, I/O"]
+    B["M2: expressions<br/>Casting, operators"]
+    C["M3: control flow<br/>Loops, switch, functions"]
+    I["Integrate (all)<br/>Interpreter, GUI, samples"]
+    D{"Samples give expected output?"}
+    Z["Interpreter done<br/>Ready to submit"]
 
     K --> S
     S --> A
@@ -308,7 +372,7 @@ Other conventions:
 Sample `.lol` programs live in `tests/samples/`. Run the test suite with:
 
 ```bash
-python -m unittest discover tests
+python -m unittest discover -s tests -t .
 ```
 
 Run your tests before opening a pull request.

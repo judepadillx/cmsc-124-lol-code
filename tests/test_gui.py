@@ -6,8 +6,7 @@ Run with: python -m unittest -v
 # Imports
 import unittest
 from types import SimpleNamespace
-
-from src.gui_helper import build_symbol_rows
+from src.parser import Parser
 
 # Creates a simple token object (name+lexeme) for testing
 def make_token(token_type, lexeme):
@@ -28,10 +27,11 @@ class TestBuildSymbolRows(unittest.TestCase):
             make_token("VARIABLE_IDENTIFIER", "age"),
         ]
 
+        parser = Parser(tokens).parse_program()
         self.assertEqual(
-            build_symbol_rows(tokens),
-            [("age", "(not initialized)", "")]
-        )
+                    parser,
+                    Parser()
+                )
 
     """
     [2] Tests if declared and initialized NUMBR variables are detected correctly.
