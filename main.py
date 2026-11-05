@@ -9,9 +9,9 @@ from pathlib import Path
 
 from src.lexer import tokenize
 from src.errors import LexerError, ParserError, UnsupportedFileError
-from src.gui_helper import build_symbol_rows
+# from src.gui_helper import build_symbol_rows
 from src.parser import Parser
-
+from src.ast_nodes import Operand
 
 
 class LOLCODEGUI:
@@ -190,7 +190,7 @@ class LOLCODEGUI:
 
             # Syntax analysis, initialize the parser
             parser = Parser(tokens)
-            parser.parse_program()
+            tree = parser.parse_program()
 
             # Display the tokens in the lexeme table
             for token in tokens:
@@ -216,14 +216,17 @@ class LOLCODEGUI:
             self.console.config(state=tk.DISABLED)
                 
             # Display the detected variable declarations
-            symbol_rows = build_symbol_rows(tokens)
+            for decl in tree.declarations:
+                name = decl.name
+                initial_value = decl.initial_value
 
-            for variable, value, value_type in symbol_rows:
-                self.symbol_table.insert(
-                    "",
-                    tk.END,
-                    values=(variable, value, value_type)
-                )
+                if initial_value is None:
+                    self.symbol_table.insert("", tk.END, values=(decl.name, "(not initialized)"))
+                elif isinstance(initial_value, Operand):
+                    self.symbol_table.insert("", tk.END, values=(decl.name, decl.initial_value.value, decl.initial_value.kind))
+                else:
+                    self.symbol_table.insert("", tk.END, values=(decl.name, "(must be evaluated)"))
+                    # self.symbol_table.insert("", tk.END, values=(decl.name, decl.initial_value, type(decl.initial_value).__name__))
 
         except LexerError as error:
             # Display the lexer error in the console
