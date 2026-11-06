@@ -168,8 +168,8 @@ flowchart TD
 
 | Member | Field | Owns | Tasks |
 |---|---|---|---|
-| M1 | skeleton, statements, gui | `src/interpreter.py` skeleton, `Environment`, program-level execution, semantic checks, `main.py` and `src/gui_helper.py` | Push the skeleton first: an `Interpreter` class with a dispatch table from node class to method, an `Environment` (variables and `IT`), and `SemanticError` / `LolRuntimeError` in `errors.py`. Then run a `Program` (declarations, statements, function hoisting), `VISIBLE`, `GIMMEH`, `R` and `IS NOW A`. Add the semantic check pass (undeclared and duplicate variables, undefined functions, wrong argument count). Connect the Run button to lexer, parser and interpreter, with console output, `GIMMEH` input and a live symbol table. |
-| M2 | expressions | `src/values.py` and the expression part of `src/interpreter.py` | Value helpers and `evaluate(node)`: literal conversion, all typecasting rules, `MAEK`, arithmetic with NUMBR / NUMBAR results, boolean and comparison operations, `SMOOSH`, `+` concatenation, and `ALL OF` / `ANY OF`. |
+| Jude | skeleton, statements, gui | `src/interpreter.py` skeleton, `Environment`, program-level execution, semantic checks, `main.py` and `src/gui_helper.py` | Push the skeleton first: an `Interpreter` class with a dispatch table from node class to method, an `Environment` (variables and `IT`), and `SemanticError` / `LolRuntimeError` in `errors.py`. Then run a `Program` (declarations, statements, function hoisting), `VISIBLE`, `GIMMEH`, `R` and `IS NOW A`. Add the semantic check pass (undeclared and duplicate variables, undefined functions, wrong argument count). Connect the Run button to lexer, parser and interpreter, with console output, `GIMMEH` input and a live symbol table. |
+| Lakeisha | expressions | `src/values.py` and the expression part of `src/interpreter.py` | Value helpers and `evaluate(node)`: literal conversion, all typecasting rules, `MAEK`, arithmetic with NUMBR / NUMBAR results, boolean and comparison operations, `SMOOSH`, `+` concatenation, and `ALL OF` / `ANY OF`. |
 | Eliza | control flow | Flow-control and function part of `src/interpreter.py` | `O RLY?` / `YA RLY` / `NO WAI` / `OIC`, `WTF?` / `OMG` / `OMGWTF` with fall-through, loops (`UPPIN` / `NERFIN`, `TIL` / `WILE`, `GTFO`), function definitions and calls (local scope, pass by value, `FOUND YR`, return value into `IT`). |
 
 Every member also writes tests for their own part: programs with expected output, and programs that must fail with a `SemanticError` or `LolRuntimeError`.
@@ -180,10 +180,10 @@ Every member also writes tests for their own part: programs with expected output
 
 #### Handoffs
 
-- **M1 → M2 and Eliza:** the interpreter skeleton (dispatch table, `Environment`, error classes). M1 pushes it first, so M2 and Eliza can start.
-- **M2 → M1 and Eliza:** `evaluate(node)` and the cast helpers in `src/values.py`. M1 uses them for `ITZ`, `R` and `VISIBLE`, and Eliza uses them for conditions and loop checks.
-- **Eliza → M1:** the function table and the call mechanism, which M1's program runner uses to hoist function definitions before running.
-- **All → M1:** each part gets merged through a pull request and connected to the GUI by M1.
+- **Jude → Lakeisha and Eliza:** the interpreter skeleton (dispatch table, `Environment`, error classes). Jude pushes it first, so Lakeisha and Eliza can start.
+- **Lakeisha → Jude and Eliza:** `evaluate(node)` and the cast helpers in `src/values.py`. Jude uses them for `ITZ`, `R` and `VISIBLE`, and Eliza uses them for conditions and loop checks.
+- **Eliza → Jude:** the function table and the call mechanism, which Jude's program runner uses to hoist function definitions before running.
+- **All → Jude:** each part gets merged through a pull request and connected to the GUI by Jude.
 
 #### Semantic rules
 
@@ -203,9 +203,9 @@ Every member also writes tests for their own part: programs with expected output
 ```mermaid
 flowchart TD
     K["Kickoff (all)<br/>Value types, error names"]
-    S["M1: interpreter skeleton<br/>Environment, IT, errors"]
-    A["M1: statements and GUI<br/>Run button, console, I/O"]
-    B["M2: expressions<br/>Casting, operators"]
+    S["Jude: interpreter skeleton<br/>Environment, IT, errors"]
+    A["Jude: statements and GUI<br/>Run button, console, I/O"]
+    B["Lakeisha: expressions<br/>Casting, operators"]
     C["Eliza: control flow<br/>Loops, switch, functions"]
     I["Integrate (all)<br/>Interpreter, GUI, samples"]
     D{"Samples give expected output?"}
