@@ -103,6 +103,8 @@ class Interpreter:
                     value = self.evaluate(initial_value)
                 except UndeclaredVariableError as e:
                     raise SemanticError(declaration.line_num, e.message) from e
+                except LolRuntimeError as e:
+                    raise LolRuntimeError(initial_value.line_num, e.message) from e
 
             try:
                 self.environment.declare(declaration.name, value)
@@ -157,6 +159,8 @@ class Interpreter:
             self.environment.assign(node.variable, value)
         except UndeclaredVariableError as e:
             raise SemanticError(node.line_num, e.message) from e
+        except LolRuntimeError as e:
+            raise LolRuntimeError(node.expression.line_num, e.message) from e
 
     def execute_gimmeh(self, node):
         """Receive user input and store it in an existing variable.
@@ -184,9 +188,13 @@ class Interpreter:
         if handler is not None:
             handler(node)
         elif isinstance(node, Expression):
-            value = self.evaluate(node)        
-            self.environment.it = value
+            try:
+                value = self.evaluate(node)        
+                self.environment.it = value
+            except LolRuntimeError as e:
+                raise LolRuntimeError(node.line_num, e.message) from e
         else:
             raise NotImplementedError(
                 f"'{type(node).__name__}' is not yet implemented."
             )
+        
