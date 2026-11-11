@@ -24,3 +24,9 @@ class LolRuntimeError(Exception):
         super().__init__(f"Error at Line {line_num}: {message}")
         self.line_num = line_num
         self.message = message
+
+class DuplicateVariableError(Exception):
+    def __init__(self, variable_name):
+        self.message = f"'{variable_name}' has already been declared."
+        self.variable_name = variable_name
+        super().__init__(self.message)
