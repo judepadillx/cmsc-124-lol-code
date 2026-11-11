@@ -83,4 +83,9 @@ class Interpreter:
         pass
 
     def execute_statement(self, node):
-        handler = self.dispatch_table(type(node))
+        handler = self.dispatch_table.get(type(node))
+
+        if handler is not None:
+            handler(node)
+        else:
+            raise NotImplementedError(f"'{type(node).__name__}' is not yet implemented.")
