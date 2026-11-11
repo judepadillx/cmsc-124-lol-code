@@ -1,4 +1,4 @@
-from src.errors import DuplicateVariableError, UndeclaredVariableError, SemanticError
+from src.errors import DuplicateVariableError, UndeclaredVariableError, SemanticError, LolRuntimeError
 from src.ast_nodes import Node, Visible, Assignment, Gimmeh, Expression
 
 
@@ -119,6 +119,9 @@ class Interpreter:
 
         Returns:
             The evaluated Python value.
+
+        Raises:
+            LolRunTimeError and DuplicateVariableError
         """
         pass
 
@@ -130,13 +133,15 @@ class Interpreter:
         """
         output_parts = []
 
-        try:
-            for operand in node.operands:
+        for operand in node.operands:
+            try:
                 value = self.evaluate(operand)
                 output_parts.append(str(value))
-        except UndeclaredVariableError as e:
-            raise SemanticError(node.line_num, e.message) from e
-        
+            except UndeclaredVariableError as e:
+                raise SemanticError(node.line_num, e.message) from e
+            except LolRuntimeError as e:
+                raise LolRuntimeError(operand.line_num, e.message) from e
+            
         output = "".join(output_parts)
         self.write(output)
 
