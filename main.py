@@ -254,17 +254,6 @@ class LOLCODEGUI:
                         token.line_num
                     )
                 )
-
-            # Display a success message in the console
-            self.console.config(state=tk.NORMAL)
-            self.console.delete("1.0", tk.END)
-            self.console.insert(
-                tk.END,
-                "Parsing successful!\n"
-                + str(len(tokens))
-                + " tokens found."
-            )
-            self.console.config(state=tk.DISABLED)
                 
             # Display the detected variable declarations
             for decl in tree.declarations:
@@ -278,6 +267,8 @@ class LOLCODEGUI:
                 else:
                     self.symbol_table.insert("", tk.END, values=(decl.name, "(must be evaluated)"))
                     # self.symbol_table.insert("", tk.END, values=(decl.name, decl.initial_value, type(decl.initial_value).__name__))
+
+            self.run_interpreter(tree)
 
         except LexerError as error:
             # Display the lexer error in the console
@@ -300,6 +291,15 @@ class LOLCODEGUI:
             )
             self.console.config(state=tk.DISABLED)
 
+    def run_interpreter(self, tree):
+        """Executes the program.
+        
+        Args:
+            tree: The parse tree of the program"""
+        self.clear_console()
+
+        interpreter = Interpreter(self.write_to_console, self.read_from_user)
+        interpreter.execute(tree)
 
 if __name__ == "__main__":
     root = tk.Tk()
