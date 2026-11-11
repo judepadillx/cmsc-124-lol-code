@@ -8,7 +8,7 @@ from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 
 from src.lexer import tokenize
-from src.errors import LexerError, ParserError, UnsupportedFileError
+from src.errors import LexerError, ParserError, UnsupportedFileError, SemanticError, LolRuntimeError
 # from src.gui_helper import build_symbol_rows
 from src.parser import Parser
 from src.ast_nodes import Operand
