@@ -1,6 +1,6 @@
-
 from src.errors import DuplicateVariableError, UndeclaredVariableError
 from src.ast_nodes import Node, Visible, Assignment, Gimmeh, Expression
+
 
 class Environment:
     """Manage variable declarations, values, and lookups during execution."""
@@ -122,10 +122,12 @@ class Interpreter:
         """
         output_parts = []
 
-        for operand in node.operands:
-            value = self.evaluate(operand)
-            output_parts.append(str(value))
-
+        try:
+            for operand in node.operands:
+                value = self.evaluate(operand)
+                output_parts.append(str(value))
+        except UndeclaredVariableError as e:
+            raise SemanticError(node.line_num, e.message) from e
         output = "".join(output_parts)
         self.write(output)
 
@@ -136,8 +138,11 @@ class Interpreter:
             node (Assignment): AST node containing the target variable
                 and the expression to evaluate.
         """
-        value = self.evaluate(node.expression)
-        self.environment.assign(node.variable, value)
+        try:
+            value = self.evaluate(node.expression)
+            self.environment.assign(node.variable, value)
+        except UndeclaredVariableError as e:
+            raise SemanticError(node.line_num, e.message) from e
 
     def execute_gimmeh(self, node):
         """Receive user input and store it in an existing variable.
@@ -145,8 +150,11 @@ class Interpreter:
         Args:
             node (Gimmeh): AST node identifying the target variable.
         """
-        value = self.read()
-        self.environment.assign(node.variable, value)
+        try:
+            value = self.read()
+            self.environment.assign(node.variable, value)
+        except UndeclaredVariableError as e:
+            raise SemanticError(node.line_num, e.message) from e
 
     def execute_statement(self, node):
         """Dispatch a statement to its corresponding execution handler.
