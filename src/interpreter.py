@@ -95,7 +95,8 @@ class Interpreter:
         pass
 
     def execute_gimmeh(self, node):
-        pass
+        value = self.read()
+        self.environment.assign(node.variable, value)
 
     def execute_statement(self, node):
         handler = self.dispatch_table.get(type(node))
