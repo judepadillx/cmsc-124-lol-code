@@ -73,13 +73,16 @@ class Interpreter:
             Gimmeh: self.execute_gimmeh,
         }
 
-    def execute(self, program: Program):
+    def execute(self, program):
         for declaration in program.declarations:
             self.environment.declare(declaration.name, declaration.initial_value)
 
         for statement in program.statements:
             self.execute_statement(statement)
 
+    def evaluate(self, expression):
+        pass
+    
     def execute_visible(self, node):
         output_parts = []
 
@@ -92,7 +95,8 @@ class Interpreter:
         self.write(output)
 
     def execute_assignment(self, node):
-        pass
+        value = self.evaluate(node.expression)
+        self.environment.assign(node.variable, value)
 
     def execute_gimmeh(self, node):
         value = self.read()
