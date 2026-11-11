@@ -1,4 +1,4 @@
-from src.errors import DuplicateVariableError
+from src.errors import DuplicateVariableError, UndeclaredVariableError
 
 class Environment:
     def __init__(self):
@@ -10,3 +10,9 @@ class Environment:
             raise DuplicateVariableError(variable_name)
         
         self.variables[variable_name] = value
+
+    def lookup(self, variable_name):
+        if variable_name not in self.variables:
+            raise UndeclaredVariableError(variable_name)
+
+        return self.variables[variable_name]

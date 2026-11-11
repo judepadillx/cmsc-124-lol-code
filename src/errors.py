@@ -30,3 +30,9 @@ class DuplicateVariableError(Exception):
         self.message = f"'{variable_name}' has already been declared."
         self.variable_name = variable_name
         super().__init__(self.message)
+
+class UndeclaredVariableError(Exception):
+    def __init__(self, variable_name):
+        self.message = f"'{variable_name}' is not declared."
+        self.variable_name = variable_name
+        super().__init__(self.message)
