@@ -1,4 +1,4 @@
-from src.errors import DuplicateVariableError, UndeclaredVariableError
+from src.errors import DuplicateVariableError, UndeclaredVariableError, SemanticError
 from src.ast_nodes import Node, Visible, Assignment, Gimmeh, Expression
 
 
@@ -95,11 +95,19 @@ class Interpreter:
             program (Program): The parsed LOLCODE program to execute.
         """
         for declaration in program.declarations:
-            self.environment.declare(
-                declaration.name,
-                declaration.initial_value
-            )
+            initial_value = declaration.initial_value
+            value = None
+            
+            if isinstance(initial_value, Expression):
+                try:
+                    value = self.evaluate(initial_value)
+                except UndeclaredVariableError as e:
+                    raise SemanticError(declaration.line_num, e.message) from e
 
+            try:
+                self.environment.declare(declaration.name, value)
+            except DuplicateVariableError as e:
+                raise SemanticError(declaration.line_num, e.message) from e
         for statement in program.statements:
             self.execute_statement(statement)
 
@@ -128,6 +136,7 @@ class Interpreter:
                 output_parts.append(str(value))
         except UndeclaredVariableError as e:
             raise SemanticError(node.line_num, e.message) from e
+        
         output = "".join(output_parts)
         self.write(output)
 

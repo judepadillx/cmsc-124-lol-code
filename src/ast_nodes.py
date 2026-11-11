@@ -7,6 +7,7 @@ runtime errors with the source line.
 from dataclasses import dataclass
 from typing import Optional
 
+# Primitives
 
 @dataclass
 class Node:
@@ -14,13 +15,15 @@ class Node:
     line_num: int
 
 @dataclass
+class Expression(Node):
+    pass
+
+# Main
+
+@dataclass
 class Program(Node):
     declarations: list
     statements: list
-
-@dataclass
-class Expression(Node):
-    pass
 
 @dataclass
 class VariableDeclaration(Node):
