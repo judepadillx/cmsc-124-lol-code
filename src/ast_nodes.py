@@ -18,11 +18,14 @@ class Program(Node):
     declarations: list
     statements: list
 
+@dataclass
+class Expression(Node):
+    pass
 
 @dataclass
 class VariableDeclaration(Node):
     name: str
-    initial_value: Optional[Node] = None
+    initial_value: Optional[Expression] = None
 
 
 # Simple statements
@@ -40,7 +43,7 @@ class Gimmeh(Node):
 @dataclass
 class Assignment(Node):
     variable: str
-    expression: Node
+    expression: Expression
 
 
 @dataclass
@@ -53,7 +56,7 @@ class TypecastAssignment(Node):
 
 @dataclass
 class MebbeBranch(Node):
-    condition: Node
+    condition: Expression
     statements: list
 
 
@@ -66,7 +69,7 @@ class If(Node):
 
 @dataclass
 class Case(Node):
-    value: Node
+    value: Expression
     statements: list
 
 
@@ -82,7 +85,7 @@ class Loop(Node):
     operation: str
     variable: str
     condition_type: str
-    condition: Node
+    condition: Expression
     statements: list
 
 
@@ -93,7 +96,7 @@ class Break(Node):
 
 @dataclass
 class Return(Node):
-    expression: Node
+    expression: Expression
 
 
 @dataclass
@@ -104,9 +107,8 @@ class FunctionDefinition(Node):
 
 
 # Expressions
-
 @dataclass
-class Operand(Node):
+class Operand(Expression):
     """A variable or a literal. `kind` is the token type name,
     for example "VARIABLE_IDENTIFIER" or "NUMBR_LITERAL"."""
     kind: str
@@ -114,7 +116,7 @@ class Operand(Node):
 
 
 @dataclass
-class Operation(Node):
+class Operation(Expression):
     """Arithmetic, boolean, comparison and SMOOSH operations.
     `operator_type` is the token type name, for example "SUM_OF"."""
     operator_type: str
@@ -123,20 +125,20 @@ class Operation(Node):
 
 
 @dataclass
-class Concatenation(Node):
+class Concatenation(Expression):
     """Operands joined with '+' (used by VISIBLE and other expressions)."""
     operands: list
 
 
 @dataclass
-class Maek(Node):
+class Maek(Expression):
     operator: str
-    operand: Node
+    operand: Expression
     target_type: str
 
 
 @dataclass
-class FunctionCall(Node):
+class FunctionCall(Expression):
     operator: str
     name: str
     arguments: list

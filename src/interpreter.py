@@ -1,7 +1,6 @@
 
 from src.errors import DuplicateVariableError, UndeclaredVariableError
-from src.ast_nodes import Program, Visible, Assignment, Gimmeh
-
+from src.ast_nodes import Node, Visible, Assignment, Gimmeh, Expression
 
 class Environment:
     """Manage variable declarations, values, and lookups during execution."""
@@ -162,6 +161,9 @@ class Interpreter:
 
         if handler is not None:
             handler(node)
+        elif isinstance(node, Expression):
+            value = self.evaluate(node)        
+            self.environment.it = value
         else:
             raise NotImplementedError(
                 f"'{type(node).__name__}' is not yet implemented."
