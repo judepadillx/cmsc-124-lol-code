@@ -16,3 +16,9 @@ class Environment:
             raise UndeclaredVariableError(variable_name)
 
         return self.variables[variable_name]
+
+    def assign(self, variable_name, value):
+        if variable_name not in self.variables:
+            raise UndeclaredVariableError(variable_name)
+
+        self.variables[variable_name] = value
