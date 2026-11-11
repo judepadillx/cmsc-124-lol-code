@@ -191,6 +191,9 @@ class LOLCODEGUI:
         self.console.insert(tk.END, text)
         self.console.config(state=tk.DISABLED)
 
+    def display_error(self, error):
+        self.write_to_console(str(error) + "\n")
+
     def submit_input(self):
         """Release the pause in read_from_user once the user submits."""
         self.input_done.set(True)
@@ -271,25 +274,15 @@ class LOLCODEGUI:
             self.run_interpreter(tree)
 
         except LexerError as error:
-            # Display the lexer error in the console
-            self.console.config(state=tk.NORMAL)
-            self.console.delete("1.0", tk.END)
-            self.console.insert(tk.END, str(error))
-            self.console.config(state=tk.DISABLED)
+            self.display_error(error)
         except ParserError as error:
-            self.console.config(state=tk.NORMAL)
-            self.console.delete("1.0", tk.END)
-            self.console.insert(tk.END, str(error))
-            self.console.config(state=tk.DISABLED)
+            self.display_error(error)
+        except SemanticError as error:
+            self.display_error(error)
+        except LolRuntimeError as error:
+            self.display_error(error)
         except Exception as error:
-            # Display unexpected errors
-            self.console.config(state=tk.NORMAL)
-            self.console.delete("1.0", tk.END)
-            self.console.insert(
-                tk.END,
-                "Error: " + str(error)
-            )
-            self.console.config(state=tk.DISABLED)
+            self.display_error(error)
 
     def run_interpreter(self, tree):
         """Executes the program.
