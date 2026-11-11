@@ -12,3 +12,15 @@ class ParserError(Exception):
         self.line_num = line_num
         self.expected = expected_token_type
         self.found = found_token_type
+
+class SemanticError(Exception):
+    def __init__(self, line_num, message):
+        super().__init__(f"Error at Line {line_num}: {message}")
+        self.line_num = line_num
+        self.message = message
+
+class LolRuntimeError(Exception):
+    def __init__(self, line_num, message):
+        super().__init__(f"Error at Line {line_num}: {message}")
+        self.line_num = line_num
+        self.message = message
