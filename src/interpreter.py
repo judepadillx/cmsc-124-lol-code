@@ -1,5 +1,6 @@
 from src.errors import DuplicateVariableError, UndeclaredVariableError
 
+
 class Environment:
     """Manages variable declarations, values, and lookups during execution."""
 

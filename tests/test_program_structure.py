@@ -11,7 +11,6 @@ from src.ast_nodes import Operand
 def parse_program(source):
     return Parser(tokenize(source)).parse_program()
 
-
 class TestProgramStructure(unittest.TestCase):
     def test_minimal_program_is_accepted(self):
         source = "HAI\nWAZZUP\nBUHBYE\nKTHXBYE\n"
