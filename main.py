@@ -8,11 +8,16 @@ from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 
 from src.lexer import tokenize
-from src.errors import LexerError, ParserError, UnsupportedFileError, SemanticError, LolRuntimeError
-# from src.gui_helper import build_symbol_rows
+from src.errors import (
+    LexerError, 
+    ParserError, 
+    UnsupportedFileError, 
+    SemanticError, 
+    LolRuntimeError,
+)
 from src.parser import Parser
 from src.ast_nodes import Operand
-
+from src.interpreter import Interpreter
 
 class LOLCODEGUI:
     def __init__(self, root):
@@ -157,6 +162,16 @@ class LOLCODEGUI:
     def clear_console(self):
         self.console.config(state=tk.NORMAL)
         self.console.delete("1.0", tk.END)
+        self.console.config(state=tk.DISABLED)
+
+    def write_to_console(self, text):
+        """Append text to the end of the console.
+
+        Args:
+            text: The string to display in the console.
+        """
+        self.console.config(state=tk.NORMAL)
+        self.console.insert(tk.END, text)
         self.console.config(state=tk.DISABLED)
 
     def make_table(self, parent, columns, headings, widths):
