@@ -1,4 +1,5 @@
 from src.errors import DuplicateVariableError, UndeclaredVariableError
+from src.ast_nodes import Program, Visible, Assignment, Gimmeh
 
 
 class Environment:
@@ -16,23 +17,26 @@ class Environment:
         self.variables[variable_name] = value
 
     def _check_declared(self, variable_name):
-        """Declare a new variable in the environment.
-
-        Args:
-            variable_name (str): Name of the variable to declare.
-            value: Initial value of the variable. Defaults to None (NOOB).
-
-        Raises:
-            DuplicateVariableError: If the variable has already been declared.
-        """
-        if variable_name not in self.variables:
-            raise UndeclaredVariableError(variable_name)
-        
-    def lookup(self, variable_name):
         """Check whether a variable has been declared.
 
         Args:
             variable_name (str): Name of the variable to check.
+
+        Raises:
+            UndeclaredVariableError: If the variable has not been declared.
+        """
+
+        if variable_name not in self.variables:
+            raise UndeclaredVariableError(variable_name)
+        
+    def lookup(self, variable_name):
+        """Retrieve the current value of a declared variable.
+
+        Args:
+            variable_name (str): Name of the variable to retrieve.
+
+        Returns:
+            The current value of the variable, or None if it is uninitialized.
 
         Raises:
             UndeclaredVariableError: If the variable has not been declared.
@@ -52,3 +56,31 @@ class Environment:
         """
         self._check_declared(variable_name)
         self.variables[variable_name] = value
+
+class Interpreter:
+    def __init__(self, write, read):
+        """
+        Args:
+            write: Callback for displaying program output
+            read: Callback for receiving user input
+        """
+        self.write = write
+        self.read = read
+        self.environment = Environment()
+        self.dispatch_table = {
+            Visible: self.execute_visible,
+            Assignment: self.execute_assignment,
+            Gimmeh: self.execute_gimmeh,
+        }
+
+    def execute_visible(self, node):
+        pass
+
+    def execute_assignment(self, node):
+        pass
+
+    def execute_gimmeh(self, node):
+        pass
+
+    def execute_statement(self, node):
+        handler = self.dispatch_table(type(node))
