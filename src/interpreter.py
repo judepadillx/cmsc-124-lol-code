@@ -80,9 +80,16 @@ class Interpreter:
         for statement in program.statements:
             self.execute_statement(statement)
 
-
     def execute_visible(self, node):
-        pass
+        output_parts = []
+
+        for operand in node.operands:
+            value = self.evaluate(operand)
+
+            output_parts.append(str(value))
+
+        output = "".join(output_parts)
+        self.write(output)
 
     def execute_assignment(self, node):
         pass
