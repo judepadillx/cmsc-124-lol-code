@@ -20,7 +20,8 @@ from src.ast_nodes import (
     Visible,
 )
 from src.errors import ParserError
-from src.lexer import TokenType
+from src.tokens import TokenType
+from src.data_type import DataType
 
 
 # Operators that take exactly two expressions
@@ -286,7 +287,7 @@ class Parser:
             type_token = self.expect(TokenType.TYPE_LITERAL)
             self.expect(TokenType.NEWLINE)
 
-            return TypecastAssignment(variable.line_num, variable.lexeme, type_token.lexeme)
+            return TypecastAssignment(variable.line_num, variable.lexeme, DataType[type_token.lexeme])
 
         else:
             current_token = self.peek()
@@ -436,9 +437,9 @@ class Parser:
         return Loop(
             keyword.line_num,
             loop_name.lexeme,
-            operation.lexeme,
+            operation.type,
             variable.lexeme,
-            condition_type.lexeme,
+            condition_type.type,
             condition,
             statements,
         )
@@ -569,7 +570,7 @@ class Parser:
             self.advance()
             return Operand(
                 current_token.line_num,
-                current_token.type.name,
+                current_token.type,
                 current_token.lexeme,
             )
 
@@ -664,7 +665,7 @@ class Parser:
             operator_token.line_num,
             operator_token.lexeme,
             operand,
-            type_token.lexeme,
+            DataType[type_token.lexeme],
         )
 
     def _parse_multi_boolean(self):
@@ -739,7 +740,7 @@ class Parser:
 
         return FunctionCall(
             operator_token.line_num,
-            operator_token.lexeme,
+            operator_token.type,
             function_name.lexeme,
             arguments,
         )
@@ -747,7 +748,7 @@ class Parser:
     def _make_operation(self, operator_token, operands):
         return Operation(
             operator_token.line_num,
-            operator_token.type.name,
+            operator_token.type,
             operator_token.lexeme,
             operands,
         )

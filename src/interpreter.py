@@ -173,6 +173,7 @@ class Interpreter:
             self.environment.assign(node.variable, value)
         except UndeclaredVariableError as e:
             raise SemanticError(node.line_num, e.message) from e
+        
 
     def execute_statement(self, node):
         """Dispatch a statement to its corresponding execution handler.
