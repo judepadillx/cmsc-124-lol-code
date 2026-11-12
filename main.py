@@ -261,13 +261,25 @@ class LOLCODEGUI:
                 initial_value = decl.initial_value
 
                 if initial_value is None:
-                    self.symbol_table.insert("", tk.END, values=(decl.name, "(not initialized)"))
+                    self.symbol_table.insert(
+                        "", tk.END,
+                        values=(decl.name, "(not initialized)", "")
+                    )
                 elif isinstance(initial_value, Operand):
-                    self.symbol_table.insert("", tk.END, values=(decl.name, decl.initial_value.value, decl.initial_value.kind))
+                    self.symbol_table.insert(
+                        "", tk.END,
+                        values=(
+                            decl.name,
+                            initial_value.value,
+                            initial_value.kind.name
+                        )
+                    )
                 else:
-                    self.symbol_table.insert("", tk.END, values=(decl.name, "(must be evaluated)"))
-                    # self.symbol_table.insert("", tk.END, values=(decl.name, decl.initial_value, type(decl.initial_value).__name__))
-
+                    self.symbol_table.insert(
+                        "", tk.END,
+                        values=(decl.name, "(must be evaluated)", "")
+                    )            
+                    
             self.run_interpreter(tree)
 
         except LexerError as error:
