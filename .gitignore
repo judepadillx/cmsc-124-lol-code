@@ -1,5 +1,6 @@
 # Python Cache
 src/__pycache__/*
+__pycache__/*
 
 # Issues folder
 .issues
