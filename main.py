@@ -8,11 +8,16 @@ from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 
 from src.lexer import tokenize
-from src.errors import LexerError, ParserError, UnsupportedFileError
-# from src.gui_helper import build_symbol_rows
+from src.errors import (
+    LexerError, 
+    ParserError, 
+    UnsupportedFileError, 
+    SemanticError, 
+    LolRuntimeError,
+)
 from src.parser import Parser
 from src.ast_nodes import Operand
-
+from src.interpreter import Interpreter
 
 class LOLCODEGUI:
     def __init__(self, root):
@@ -92,15 +97,32 @@ class LOLCODEGUI:
             widths=(150, 150, 170),
         )
 
-        # Console and future input field at the bottom
+        # Console and input row at the bottom
         bottom = ttk.LabelFrame(self.root, text="Console / Program I/O", padding=6)
         bottom.pack(fill=tk.X, padx=8, pady=(0, 8))
 
-        self.console = tk.Text(bottom, height=7, wrap=tk.WORD, state=tk.DISABLED, font=("Consolas", 10))
-        console_scroll = ttk.Scrollbar(bottom, orient=tk.VERTICAL, command=self.console.yview)
+        # The console and its scrollbar get their own frame
+        console_frame = ttk.Frame(bottom)
+        console_frame.pack(fill=tk.BOTH, expand=True)
+
+        self.console = tk.Text(console_frame, height=7, wrap=tk.WORD, state=tk.DISABLED, font=("Consolas", 10))
+        console_scroll = ttk.Scrollbar(console_frame, orient=tk.VERTICAL, command=self.console.yview)
         self.console.configure(yscrollcommand=console_scroll.set)
         self.console.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         console_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+
+        # Input row for GIMMEH, below the console
+        input_frame = ttk.Frame(bottom)
+        input_frame.pack(fill=tk.X, pady=(6, 0))
+
+        self.input_var = tk.StringVar()
+        self.input_entry = ttk.Entry(input_frame, textvariable=self.input_var)
+        self.input_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.input_done = tk.BooleanVar(value=False)
+
+        ttk.Button(
+            input_frame, text="Submit", command=self.submit_input
+        ).pack(side=tk.LEFT, padx=(6, 0))
 
     def update_line_numbers(self, event=None):
         """Rewrite the line number column to match the editor's line count."""
@@ -159,6 +181,35 @@ class LOLCODEGUI:
         self.console.delete("1.0", tk.END)
         self.console.config(state=tk.DISABLED)
 
+    def write_to_console(self, text):
+        """Append text to the end of the console.
+
+        Args:
+            text: The string to display in the console.
+        """
+        self.console.config(state=tk.NORMAL)
+        self.console.insert(tk.END, text)
+        self.console.config(state=tk.DISABLED)
+
+    def submit_input(self):
+        """Release the pause in read_from_user once the user submits."""
+        self.input_done.set(True)
+
+    def read_from_user(self):
+        """Wait for the user to submit text, then return it.
+        
+        Returns:
+            The text the user typed into the input box.
+        """
+        self.input_entry.focus_set()
+        self.root.wait_variable(self.input_done)
+        
+        text = self.input_var.get()
+        
+        self.input_var.set("")
+        
+        return text
+    
     def make_table(self, parent, columns, headings, widths):
         table = ttk.Treeview(
             parent,
@@ -203,17 +254,6 @@ class LOLCODEGUI:
                         token.line_num
                     )
                 )
-
-            # Display a success message in the console
-            self.console.config(state=tk.NORMAL)
-            self.console.delete("1.0", tk.END)
-            self.console.insert(
-                tk.END,
-                "Parsing successful!\n"
-                + str(len(tokens))
-                + " tokens found."
-            )
-            self.console.config(state=tk.DISABLED)
                 
             # Display the detected variable declarations
             for decl in tree.declarations:
@@ -221,12 +261,26 @@ class LOLCODEGUI:
                 initial_value = decl.initial_value
 
                 if initial_value is None:
-                    self.symbol_table.insert("", tk.END, values=(decl.name, "(not initialized)"))
+                    self.symbol_table.insert(
+                        "", tk.END,
+                        values=(decl.name, "(not initialized)", "")
+                    )
                 elif isinstance(initial_value, Operand):
-                    self.symbol_table.insert("", tk.END, values=(decl.name, decl.initial_value.value, decl.initial_value.kind))
+                    self.symbol_table.insert(
+                        "", tk.END,
+                        values=(
+                            decl.name,
+                            initial_value.value,
+                            initial_value.kind.name
+                        )
+                    )
                 else:
-                    self.symbol_table.insert("", tk.END, values=(decl.name, "(must be evaluated)"))
-                    # self.symbol_table.insert("", tk.END, values=(decl.name, decl.initial_value, type(decl.initial_value).__name__))
+                    self.symbol_table.insert(
+                        "", tk.END,
+                        values=(decl.name, "(must be evaluated)", "")
+                    )            
+                    
+            self.run_interpreter(tree)
 
         except LexerError as error:
             # Display the lexer error in the console
@@ -248,6 +302,16 @@ class LOLCODEGUI:
                 "Error: " + str(error)
             )
             self.console.config(state=tk.DISABLED)
+
+    def run_interpreter(self, tree):
+        """Executes the program.
+        
+        Args:
+            tree: The parse tree of the program"""
+        self.clear_console()
+
+        interpreter = Interpreter(self.write_to_console, self.read_from_user)
+        interpreter.execute(tree)
 
 if __name__ == "__main__":
     root = tk.Tk()
