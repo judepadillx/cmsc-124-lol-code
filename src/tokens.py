@@ -1,5 +1,6 @@
 from enum import Enum, auto
 
+
 class TokenType(Enum):
     """
         An enumeration of all possible token types in the LOLCODE lexer.

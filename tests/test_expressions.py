@@ -6,6 +6,8 @@ from src.errors import ParserError
 from src.lexer import tokenize
 from src.parser import Parser
 from src.ast_nodes import FunctionCall
+from src.data_type import DataType
+from src.tokens import TokenType
 
 
 def parse_expression(source):
@@ -71,8 +73,8 @@ class TestArithmeticExpressions(unittest.TestCase):
 
     def test_nested_arithmetic_operations(self):
         result, parser = parse_expression("SUM OF PRODUKT OF 2 AN 3 AN 4")
-        self.assertEqual(result.operator_type, "SUM_OF")
-        self.assertEqual(result.operands[0].operator_type, "PRODUKT_OF")
+        self.assertEqual(result.operator_type, TokenType.SUM_OF)
+        self.assertEqual(result.operands[0].operator_type, TokenType.PRODUKT_OF)
         self.assertIsNone(parser.peek())
 
     def test_smoosh_cannot_be_sum_operand(self):
@@ -91,22 +93,22 @@ class TestBooleanExpressions(unittest.TestCase):
 
     def test_both_of(self):
         result, parser = parse_expression("BOTH OF WIN AN FAIL")
-        self.assertEqual(result.operator_type, "BOTH_OF")
+        self.assertEqual(result.operator_type, TokenType.BOTH_OF)
         self.assertIsNone(parser.peek())
 
     def test_either_of(self):
         result, parser = parse_expression("EITHER OF WIN AN FAIL")
-        self.assertEqual(result.operator_type, "EITHER_OF")
+        self.assertEqual(result.operator_type, TokenType.EITHER_OF)
         self.assertIsNone(parser.peek())
 
     def test_won_of(self):
         result, parser = parse_expression("WON OF WIN AN FAIL")
-        self.assertEqual(result.operator_type, "WON_OF")
+        self.assertEqual(result.operator_type, TokenType.WON_OF)
         self.assertIsNone(parser.peek())
 
     def test_not(self):
         result, parser = parse_expression("NOT WIN")
-        self.assertEqual(result.operator_type, "NOT")
+        self.assertEqual(result.operator_type, TokenType.NOT)
         self.assertIsNone(parser.peek())
 
     def test_all_of_cannot_be_both_of_operand(self):
@@ -121,12 +123,12 @@ class TestComparisonExpressions(unittest.TestCase):
 
     def test_both_saem(self):
         result, parser = parse_expression("BOTH SAEM 1 AN 1")
-        self.assertEqual(result.operator_type, "BOTH_SAEM")
+        self.assertEqual(result.operator_type, TokenType.BOTH_SAEM)
         self.assertIsNone(parser.peek())
 
     def test_diffrint(self):
         result, parser = parse_expression("DIFFRINT 1 AN 2")
-        self.assertEqual(result.operator_type, "DIFFRINT")
+        self.assertEqual(result.operator_type, TokenType.DIFFRINT)
         self.assertIsNone(parser.peek())
 
     def test_diffrint_missing_second_operand(self):
@@ -135,19 +137,19 @@ class TestComparisonExpressions(unittest.TestCase):
 
     def test_comparison_with_biggr_of(self):
         result, parser = parse_expression("BOTH SAEM BIGGR OF 3 AN 2 AN 3")
-        self.assertEqual(result.operator_type, "BOTH_SAEM")
+        self.assertEqual(result.operator_type, TokenType.BOTH_SAEM)
         self.assertIsNone(parser.peek())
 
     def test_comparison_with_smallr_of(self):
         result, parser = parse_expression("BOTH SAEM 2 AN SMALLR OF 2 AN 3")
-        self.assertEqual(result.operator_type, "BOTH_SAEM")
+        self.assertEqual(result.operator_type, TokenType.BOTH_SAEM)
         self.assertIsNone(parser.peek())
 
 
 class TestSmooshExpressions(unittest.TestCase):
     def test_smoosh_multiple_operands(self):
         result, parser = parse_expression('SMOOSH "hi" AN " " AN "there"')
-        self.assertEqual(result.operator_type, "SMOOSH")
+        self.assertEqual(result.operator_type, TokenType.SMOOSH)
         self.assertEqual(len(result.operands), 3)
         self.assertIsNone(parser.peek())
 
@@ -163,12 +165,12 @@ class TestSmooshExpressions(unittest.TestCase):
 class TestMaekExpressions(unittest.TestCase):
     def test_maek_with_a(self):
         result, parser = parse_expression("MAEK 12 A NUMBR")
-        self.assertEqual(result.target_type, "NUMBR")
+        self.assertEqual(result.target_type, DataType.NUMBR)
         self.assertIsNone(parser.peek())
 
     def test_maek_without_a(self):
         result, parser = parse_expression("MAEK 12 NUMBR")
-        self.assertEqual(result.target_type, "NUMBR")
+        self.assertEqual(result.target_type, DataType.NUMBR)
         self.assertIsNone(parser.peek())
 
     def test_maek_requires_type(self):
@@ -191,18 +193,18 @@ class TestAllAnyOfExpressions(unittest.TestCase):
 
     def test_all_of_multiple_operands(self):
         result, parser = parse_expression("ALL OF WIN AN FAIL MKAY")
-        self.assertEqual(result.operator_type, "ALL_OF")
+        self.assertEqual(result.operator_type, TokenType.ALL_OF)
         self.assertIsNone(parser.peek())
 
     def test_any_of_multiple_operands(self):
         result, parser = parse_expression("ANY OF WIN AN FAIL AN WIN MKAY")
-        self.assertEqual(result.operator_type, "ANY_OF")
+        self.assertEqual(result.operator_type, TokenType.ANY_OF)
         self.assertEqual(len(result.operands), 3)
         self.assertIsNone(parser.peek())
 
     def test_all_of_nested_boolean_operations(self):
         result, parser = parse_expression("ALL OF BOTH OF WIN AN WIN AN NOT FAIL MKAY")
-        self.assertEqual(result.operator_type, "ALL_OF")
+        self.assertEqual(result.operator_type, TokenType.ALL_OF)
         self.assertIsNone(parser.peek())
 
     def test_all_of_needs_two_operands(self):
@@ -232,7 +234,7 @@ class TestFunctionCallExpressions(unittest.TestCase):
         self.assertIsInstance(result, FunctionCall)
         self.assertEqual(result.name, "addNum")
         self.assertEqual(len(result.arguments), 2)
-        self.assertEqual(result.arguments[1].operator_type, "SUM_OF")
+        self.assertEqual(result.arguments[1].operator_type, TokenType.SUM_OF)
         self.assertIsNone(parser.peek())
 
     def test_function_call_without_arguments(self):
@@ -257,7 +259,7 @@ class TestFunctionCallExpressions(unittest.TestCase):
 class TestExpressionBoundaries(unittest.TestCase):
     def test_expression_leaves_newline_for_caller(self):
         result, parser = parse_expression("SUM OF 1 AN 2\n")
-        self.assertEqual(result.operator_type, "SUM_OF")
+        self.assertEqual(result.operator_type, TokenType.SUM_OF)
         self.assertEqual(parser.peek().type.name, "NEWLINE")
 
 
