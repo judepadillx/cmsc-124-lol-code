@@ -1,105 +1,103 @@
-"""
-Unit tests for the GUI helper functions.
-Run with: python -m unittest -v
-"""
 
-# Imports
+"""Basic tests for the LOLCODE GUI."""
+
 import unittest
-from types import SimpleNamespace
-from src.parser import Parser
+import tkinter as tk
+from unittest.mock import patch
 
-# Creates a simple token object (name+lexeme) for testing
-def make_token(token_type, lexeme):
-    return SimpleNamespace(type=SimpleNamespace(name=token_type), lexeme=lexeme)
+from main import LOLCODEGUI
 
 
-class TestBuildSymbolRows(unittest.TestCase):
+class TestLOLCODEGUI(unittest.TestCase):
 
-    """
-    [1] Tests if declared but uninitialized variables are detected correctly.
-    Should add a "(not initialized)" value and an empty value type to the row.
-    
-    Sample case: varname = "age", value = "(not initialized)", value_type = ""
-    """
-    def test_declaration_without_initializer(self):
-        tokens = [
-            make_token("I_HAS_A", "I HAS A"),
-            make_token("VARIABLE_IDENTIFIER", "age"),
-        ]
+    @classmethod
+    def setUpClass(cls):
+        try:
+            cls.root = tk.Tk()
+            cls.root.withdraw()
+        except tk.TclError:
+            raise unittest.SkipTest(
+                "GUI tests require a graphical display."
+            )
 
-        parser = Parser(tokens).parse_program()
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, "root"):
+            cls.root.destroy()
+
+    def setUp(self):
+        self.app = LOLCODEGUI(self.root)
+
+    def tearDown(self):
+        self.app.root.destroy()
+        type(self).root = tk.Tk()
+        type(self).root.withdraw()
+
+    def test_gui_creates_tables(self):
+        self.assertIsInstance(self.app.lexeme_table, tk.Widget)
+        self.assertIsInstance(self.app.symbol_table, tk.Widget)
+
+    def test_symbol_table_has_three_columns(self):
         self.assertEqual(
-                    parser,
-                    Parser()
-                )
-
-    """
-    [2] Tests if declared and initialized NUMBR variables are detected correctly.
-    Should add a "(not initialized)" value and an empty value type to the row.
-    
-    Sample case: varname = "age", value = "20", value_type = "NUMBR_LITERAL"
-    """
-    def test_declaration_with_numbr_initializer(self):
-        tokens = [
-            make_token("I_HAS_A", "I HAS A"),
-            make_token("VARIABLE_IDENTIFIER", "age"),
-            make_token("ITZ", "ITZ"),
-            make_token("NUMBR_LITERAL", "20"),
-        ]
-
-        self.assertEqual(
-            build_symbol_rows(tokens),
-            [("age", "20", "NUMBR_LITERAL")]
+            self.app.symbol_table["columns"],
+            ("variable", "value", "classification")
         )
 
-    """
-    [3] Tests if multiple variable declarations are detected correctly
-    Should detect both initialized and uninitialized variables.
+    def test_run_lexer_displays_tokens_and_declarations(self):
+        source = """HAI
+        WAZZUP
+        I HAS A age ITZ 20
+        BUHBYE
+        VISIBLE age
+        KTHXBYE"""
 
-    Sample cases: age = "20", value_type = "NUMBR_LITERAL"
-                  name = "(not initialized)", value_type = ""
-    """
-    def test_multiple_declarations(self):
-        tokens = [
-            make_token("I_HAS_A", "I HAS A"),
-            make_token("VARIABLE_IDENTIFIER", "age"),
-            make_token("ITZ", "ITZ"),
-            make_token("NUMBR_LITERAL", "20"),
-            make_token("I_HAS_A", "I HAS A"),
-            make_token("VARIABLE_IDENTIFIER", "name"),
-        ]
+        self.app.editor.insert("1.0", source)
+        self.app.run_lexer()
+        print(self.app.console.get("1.0", "end-1c"))
 
-        self.assertEqual(
-            build_symbol_rows(tokens),
-            [
-                ("age", "20", "NUMBR_LITERAL"),
-                ("name", "(not initialized)", ""),
-            ]
+        self.assertGreater(
+            len(self.app.lexeme_table.get_children()),
+            0
         )
 
-    """
-    [4] Tests if duplicate variable declarations are detected correctly.
-    Should only show the first declaration of a variable.
-    """
-    def test_duplicate_declaration_is_shown_once(self):
-        tokens = [
-            make_token("I_HAS_A", "I HAS A"),
-            make_token("VARIABLE_IDENTIFIER", "age"),
-            make_token("I_HAS_A", "I HAS A"),
-            make_token("VARIABLE_IDENTIFIER", "age"),
+        rows = [
+            self.app.symbol_table.item(item, "values")
+            for item in self.app.symbol_table.get_children()
+        ]
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][0], "age")
+        self.assertEqual(rows[0][1], "20")
+        self.assertEqual(rows[0][2], "NUMBR_LITERAL")
+
+    def test_run_lexer_displays_uninitialized_variable(self):
+        source = """HAI
+        WAZZUP
+        I HAS A age
+        BUHBYE
+        KTHXBYE"""
+
+        self.app.editor.insert("1.0", source)
+        self.app.run_lexer()
+        print(self.app.console.get("1.0", "end-1c"))
+
+        rows = [
+            self.app.symbol_table.item(item, "values")
+            for item in self.app.symbol_table.get_children()
         ]
 
         self.assertEqual(
-            build_symbol_rows(tokens),
+            rows,
             [("age", "(not initialized)", "")]
         )
 
-    """
-    [5] Tests if no variable declarations are detected correctly.
-    Should have an empty list of rows.
-    """
-    def test_no_declarations(self):
-        self.assertEqual(build_symbol_rows([]), [])
+    def test_run_lexer_displays_parser_error(self):
+        self.app.editor.insert("1.0", "HAI\nKTHXBYE extra")
+        self.app.run_lexer()
+        print(self.app.console.get("1.0", "end-1c"))
+
+        console_text = self.app.console.get("1.0", "end-1c")
+        self.assertIn("Error", console_text)
 
 
 if __name__ == "__main__":
