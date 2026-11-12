@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-from src.errors import DuplicateVariableError, UndeclaredVariableError, SemanticError
-=======
 from src.errors import DuplicateVariableError, UndeclaredVariableError, SemanticError, LolRuntimeError
->>>>>>> 58096dd8c1cd8360a37fcf58973d877aff432f81
 from src.ast_nodes import Node, Visible, Assignment, Gimmeh, Expression
 
 
@@ -163,11 +159,8 @@ class Interpreter:
             self.environment.assign(node.variable, value)
         except UndeclaredVariableError as e:
             raise SemanticError(node.line_num, e.message) from e
-<<<<<<< HEAD
-=======
         except LolRuntimeError as e:
             raise LolRuntimeError(node.expression.line_num, e.message) from e
->>>>>>> 58096dd8c1cd8360a37fcf58973d877aff432f81
 
     def execute_gimmeh(self, node):
         """Receive user input and store it in an existing variable.
@@ -180,11 +173,8 @@ class Interpreter:
             self.environment.assign(node.variable, value)
         except UndeclaredVariableError as e:
             raise SemanticError(node.line_num, e.message) from e
-<<<<<<< HEAD
         
-=======
 
->>>>>>> 58096dd8c1cd8360a37fcf58973d877aff432f81
     def execute_statement(self, node):
         """Dispatch a statement to its corresponding execution handler.
 
