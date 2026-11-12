@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 from src.errors import DuplicateVariableError, UndeclaredVariableError, SemanticError
+=======
+from src.errors import DuplicateVariableError, UndeclaredVariableError, SemanticError, LolRuntimeError
+>>>>>>> 58096dd8c1cd8360a37fcf58973d877aff432f81
 from src.ast_nodes import Node, Visible, Assignment, Gimmeh, Expression
 
 
@@ -95,11 +99,21 @@ class Interpreter:
             program (Program): The parsed LOLCODE program to execute.
         """
         for declaration in program.declarations:
-            self.environment.declare(
-                declaration.name,
-                declaration.initial_value
-            )
+            initial_value = declaration.initial_value
+            value = None
+            
+            if isinstance(initial_value, Expression):
+                try:
+                    value = self.evaluate(initial_value)
+                except UndeclaredVariableError as e:
+                    raise SemanticError(declaration.line_num, e.message) from e
+                except LolRuntimeError as e:
+                    raise LolRuntimeError(initial_value.line_num, e.message) from e
 
+            try:
+                self.environment.declare(declaration.name, value)
+            except DuplicateVariableError as e:
+                raise SemanticError(declaration.line_num, e.message) from e
         for statement in program.statements:
             self.execute_statement(statement)
 
@@ -111,6 +125,9 @@ class Interpreter:
 
         Returns:
             The evaluated Python value.
+
+        Raises:
+            LolRunTimeError and DuplicateVariableError
         """
         pass
 
@@ -123,9 +140,14 @@ class Interpreter:
         output_parts = []
 
         for operand in node.operands:
-            value = self.evaluate(operand)
-            output_parts.append(str(value))
-
+            try:
+                value = self.evaluate(operand)
+                output_parts.append(str(value))
+            except UndeclaredVariableError as e:
+                raise SemanticError(node.line_num, e.message) from e
+            except LolRuntimeError as e:
+                raise LolRuntimeError(operand.line_num, e.message) from e
+            
         output = "".join(output_parts)
         self.write(output)
 
@@ -141,6 +163,11 @@ class Interpreter:
             self.environment.assign(node.variable, value)
         except UndeclaredVariableError as e:
             raise SemanticError(node.line_num, e.message) from e
+<<<<<<< HEAD
+=======
+        except LolRuntimeError as e:
+            raise LolRuntimeError(node.expression.line_num, e.message) from e
+>>>>>>> 58096dd8c1cd8360a37fcf58973d877aff432f81
 
     def execute_gimmeh(self, node):
         """Receive user input and store it in an existing variable.
@@ -153,7 +180,11 @@ class Interpreter:
             self.environment.assign(node.variable, value)
         except UndeclaredVariableError as e:
             raise SemanticError(node.line_num, e.message) from e
+<<<<<<< HEAD
         
+=======
+
+>>>>>>> 58096dd8c1cd8360a37fcf58973d877aff432f81
     def execute_statement(self, node):
         """Dispatch a statement to its corresponding execution handler.
 
@@ -168,9 +199,13 @@ class Interpreter:
         if handler is not None:
             handler(node)
         elif isinstance(node, Expression):
-            value = self.evaluate(node)        
-            self.environment.it = value
+            try:
+                value = self.evaluate(node)        
+                self.environment.it = value
+            except LolRuntimeError as e:
+                raise LolRuntimeError(node.line_num, e.message) from e
         else:
             raise NotImplementedError(
                 f"'{type(node).__name__}' is not yet implemented."
             )
+        

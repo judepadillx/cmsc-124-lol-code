@@ -48,6 +48,11 @@ class SemanticAnalyzer:
             raise SemanticError(operand.line_num, error.message)
 
     def check_switch(self, statement: Switch):
+        for case in statement.cases:
+            self.check_expression(case.value)
+
+            for nested_statement in case.statements:
+                self.check_statement(nested_statement)
         pass
         
     def check_expression(self, expression):
