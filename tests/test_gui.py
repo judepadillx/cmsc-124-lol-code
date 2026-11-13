@@ -53,7 +53,6 @@ class TestLOLCODEGUI(unittest.TestCase):
 
         self.app.editor.insert("1.0", source)
         self.app.run_lexer()
-        print(self.app.console.get("1.0", "end-1c"))
 
         self.assertGreater(
             len(self.app.lexeme_table.get_children()),
@@ -79,7 +78,6 @@ class TestLOLCODEGUI(unittest.TestCase):
 
         self.app.editor.insert("1.0", source)
         self.app.run_lexer()
-        print(self.app.console.get("1.0", "end-1c"))
 
         rows = [
             self.app.symbol_table.item(item, "values")
@@ -94,7 +92,6 @@ class TestLOLCODEGUI(unittest.TestCase):
     def test_run_lexer_displays_parser_error(self):
         self.app.editor.insert("1.0", "HAI\nKTHXBYE extra")
         self.app.run_lexer()
-        print(self.app.console.get("1.0", "end-1c"))
 
         console_text = self.app.console.get("1.0", "end-1c")
         self.assertIn("Error", console_text)

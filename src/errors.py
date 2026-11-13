@@ -30,9 +30,40 @@ class DuplicateVariableError(Exception):
         self.message = f"'{variable_name}' has already been declared."
         self.variable_name = variable_name
         super().__init__(self.message)
-
+    
 class UndeclaredVariableError(Exception):
     def __init__(self, variable_name):
         self.message = f"'{variable_name}' is not declared."
         self.variable_name = variable_name
         super().__init__(self.message)
+
+class DuplicateFunctionError(Exception):
+    def __init__(self, function_name):
+            self.message = f"'{function_name}(...)' has already been declared."
+            super().__init__(self.message)
+
+            self.function_name = function_name
+            
+class UndeclaredFunctionError(Exception):
+    def __init__(self, function_name):
+        self.message = f"'{function_name}(...)' is not declared."
+        super().__init__(self.message)
+
+        self.function_name = function_name
+
+class IncorrectArgumentCount(Exception):
+    def __init__(self, function_name:str, expected_argument_count:int, actual_argument_count:int):
+        self.message = f"'{function_name}(...)' requires {expected_argument_count} arguments but found {actual_argument_count}."
+        super().__init__(self.message)
+
+        self.function_name = function_name
+        self.expected_argument_count = expected_argument_count
+        self.actual_argument_count = actual_argument_count
+
+class DuplicateParameterName(Exception):
+    def __init__(self, function_name:str, parameter_name:str):
+        self.message = f"'{function_name}(...)' has multipile instances of '{parameter_name}' parameter."
+        super().__init__(self.message)
+
+        self.function_name = function_name
+        self.parameter_name = parameter_name
