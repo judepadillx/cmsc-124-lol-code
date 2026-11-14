@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from src.errors import (
     DuplicateVariableError, 
     UndeclaredVariableError, 
@@ -12,6 +14,7 @@ from src.ast_nodes import (
     Program,
     Statement
 )
+
 
 Value = int | float | str | bool | None
 
@@ -82,7 +85,7 @@ class Environment:
 class Interpreter:
     """Execute LOLCODE programs by processing their AST nodes."""
 
-    def __init__(self, write, read):
+    def __init__(self, write: Callable[[str], None], read: Callable[[], str]) -> None:
         """Initialize the interpreter and its execution dependencies.
 
         Args:
@@ -92,7 +95,7 @@ class Interpreter:
         self.write = write
         self.read = read
         self.environment = Environment()
-        self.dispatch_table = {
+        self.dispatch_table: dict[type[Statement], Callable[[Statement], None]] = {
             Visible: self.execute_visible,
             Assignment: self.execute_assignment,
             Gimmeh: self.execute_gimmeh,
@@ -189,27 +192,27 @@ class Interpreter:
             raise SemanticError(gimmeh.line_num, e.message) from e
         
 
-    def execute_statement(self, statement: Statement) -> None:
+    def execute_statement(self, node: Statement | Expression) -> None:
         """Dispatch a statement to its corresponding execution handler.
 
         Args:
-            statement: AST node representing the statement to execute.
+            node: AST node representing the statement to execute.
 
         Raises:
             NotImplementedError: If the node type has no registered handler.
         """
-        handler = self.dispatch_table.get(type(statement))
+        handler = self.dispatch_table.get(type(node))
 
         if handler is not None:
-            handler(statement)
-        elif isinstance(statement, Expression):
+            handler(node)
+        elif isinstance(node, Expression):
             try:
-                value = self.evaluate(statement)        
+                value = self.evaluate(node)        
                 self.environment.it = value
             except LolRuntimeError as e:
-                raise LolRuntimeError(statement.line_num, e.message) from e
+                raise LolRuntimeError(node.line_num, e.message) from e
         else:
             raise NotImplementedError(
-                f"'{type(statement).__name__}' is not yet implemented."
+                f"'{type(node).__name__}' is not yet implemented."
             )
         
