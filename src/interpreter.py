@@ -109,6 +109,10 @@ class Interpreter:
 
         Args:
             program: The parsed LOLCODE program to execute.
+
+        Raises:
+            SemanticError: If the program fails semantic analysis.
+            LolRuntimeError: If execution fails at runtime.
         """
         SemanticAnalyzer().analyze(program)
 
