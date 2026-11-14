@@ -61,6 +61,11 @@ class SemanticAnalyzer:
 
         self.variables.add(declaration.name)
 
+    def check_variable_exists(self, variable_name: str, line_num: int) -> None:
+        if variable_name not in self.variables:
+            error = UndeclaredVariableError(variable_name)
+            raise SemanticError(line_num, error.message)
+
     def check_expression(self, expression: Expression, current_registry: FunctionRegistry) -> None:
         if isinstance(expression, Operand):
             self.check_operand(expression)
@@ -95,9 +100,8 @@ class SemanticAnalyzer:
             self.check_expression(statement.expression, current_registry)
 
     def check_operand(self, operand: Operand) -> None:
-        if operand.kind == TokenType.VARIABLE_IDENTIFIER and operand.value not in self.variables:
-            error = UndeclaredVariableError(operand.value)
-            raise SemanticError(operand.line_num, error.message)
+        if operand.kind == TokenType.VARIABLE_IDENTIFIER:
+            self.check_variable_exists(operand.value, operand.line_num)
 
     def check_switch(self, statement: Switch, current_registry: FunctionRegistry) -> None:
         for case in statement.cases:
@@ -115,21 +119,15 @@ class SemanticAnalyzer:
             self.check_expression(operand, current_registry)
 
     def check_assignment(self, statement: Assignment, current_registry: FunctionRegistry) -> None:
-        if statement.variable not in self.variables:
-            error = UndeclaredVariableError(statement.variable)
-            raise SemanticError(statement.line_num, error.message)
+        self.check_variable_exists(statement.variable, statement.line_num)
 
         self.check_expression(statement.expression, current_registry)
 
     def check_gimmeh(self, statement: Gimmeh) -> None:
-        if statement.variable not in self.variables:
-            error = UndeclaredVariableError(statement.variable)
-            raise SemanticError(statement.line_num, error.message)
+        self.check_variable_exists(statement.variable, statement.line_num)
 
     def check_typecast_assignment(self, statement: TypecastAssignment) -> None:
-        if statement.variable not in self.variables:
-            error = UndeclaredVariableError(statement.variable)
-            raise SemanticError(statement.line_num, error.message)
+        self.check_variable_exists(statement.variable, statement.line_num)
 
     def check_if(self, statement: If, current_registry: FunctionRegistry) -> None:
         for nested_statement in statement.ya_rly:
