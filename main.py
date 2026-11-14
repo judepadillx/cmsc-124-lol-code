@@ -282,17 +282,18 @@ class LOLCODEGUI:
                     
             self.run_interpreter(tree)
 
-        except LexerError as error:
-            # Display the lexer error in the console
+        except (LexerError, ParserError) as error:
+            # Errors found before the program runs: clear the console and show the message
             self.console.config(state=tk.NORMAL)
             self.console.delete("1.0", tk.END)
             self.console.insert(tk.END, str(error))
             self.console.config(state=tk.DISABLED)
-        except ParserError as error:
-            self.console.config(state=tk.NORMAL)
-            self.console.delete("1.0", tk.END)
-            self.console.insert(tk.END, str(error))
-            self.console.config(state=tk.DISABLED)
+        except (SemanticError, LolRuntimeError) as error:
+            if self.console.get("1.0", "end-1c") == "":
+                self.write_to_console(str(error))
+            else:
+                self.write_to_console("\n" + str(error))
+
         except Exception as error:
             # Display unexpected errors
             self.console.config(state=tk.NORMAL)
