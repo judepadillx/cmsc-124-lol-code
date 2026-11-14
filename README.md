@@ -37,18 +37,20 @@ A lexical analyzer, syntax analyzer, and interpreter for **LOLCode**, with a gra
 ```
 lolcode-interpreter/
 ├── src/
-│   ├── lexer.py          # lexical analyzer
-│   ├── parser.py         # syntax analyzer (builds the AST)
-│   ├── ast_nodes.py      # AST node definitions
-│   ├── interpreter.py    # evaluation and semantics
-│   ├── errors.py         # custom exception classes
-│   └── gui.py            # user interface
+│   ├── __init__.py          # source package marker
+│   ├── ast_nodes.py         # AST node definitions
+│   ├── errors.py            # custom exception classes
+│   ├── gui_helper.py        # GUI integration helpers
+│   ├── interpreter.py       # evaluation and semantics
+│   ├── lexer.py             # lexical analyzer
+│   ├── parser.py            # syntax analyzer (builds the AST)
+│   ├── semantic_analyzer.py # semantic analysis
+│   ├── tokens.py            # token definitions
+│   └── values.py            # LOLCODE data types
 ├── tests/
-│   ├── samples/          # sample .lol programs
-│   └── test_*.py         # unit tests
-├── docs/                 # lexeme table, grammar (PR01, PR02)
-├── main.py               # entry point
-├── requirements.txt
+│   ├── samples/             # sample .lol programs
+│   └── test_*.py            # unit tests
+├── main.py                  # GUI entry point
 ├── .gitignore
 └── README.md
 ```
@@ -64,10 +66,7 @@ cd cmsc-124-lol-code
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Run the program
+# 3. Run the program
 python main.py
 ```
 
@@ -369,7 +368,7 @@ Other conventions:
 
 ## Testing
 
-Sample `.lol` programs live in `tests/samples/`. Run the test suite with:
+From the repository root, run the test suite with:
 
 ```bash
 python -m unittest discover -s tests -t .
