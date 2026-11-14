@@ -14,7 +14,7 @@ from src.ast_nodes import (
     Program,
     Statement
 )
-
+from src.semantic_analyzer import SemanticAnalyzer
 
 Value = int | float | str | bool | None
 
@@ -110,6 +110,8 @@ class Interpreter:
         Args:
             program: The parsed LOLCODE program to execute.
         """
+        SemanticAnalyzer().analyze(program)
+
         for declaration in program.declarations:
             initial_value = declaration.initial_value
             value = None
