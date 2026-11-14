@@ -767,6 +767,320 @@ class TestFunctionSemanticAnalysis(unittest.TestCase):
 
         with self.assertRaises(SemanticError):
             analyze_program(source)
-            
+
+    def test_nested_function_accessible_inside_parent(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I inner YR x
+                FOUND YR SUM OF x AN 1
+            IF U SAY SO
+
+            FOUND YR I IZ inner YR 5 MKAY
+        IF U SAY SO
+
+        KTHXBYE
+        """
+
+        analyze_program(source)
+
+    def test_nested_function_inaccessible_outside_parent(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I inner YR x
+                FOUND YR SUM OF x AN 1
+            IF U SAY SO
+
+            FOUND YR I IZ inner YR 5 MKAY
+        IF U SAY SO
+
+        VISIBLE I IZ inner YR 5 MKAY
+
+        KTHXBYE
+        """
+
+        with self.assertRaises(SemanticError):
+            analyze_program(source)
+
+    def test_nested_function_accessible_inside_parent(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I inner
+                FOUND YR 1
+            IF U SAY SO
+
+            FOUND YR I IZ inner MKAY
+        IF U SAY SO
+
+        VISIBLE I IZ outer MKAY
+
+        KTHXBYE
+        """
+
+        analyze_program(source)
+
+    def test_nested_function_can_call_parent(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I inner
+                FOUND YR I IZ outer MKAY
+            IF U SAY SO
+
+            FOUND YR 1
+        IF U SAY SO
+
+        KTHXBYE
+        """
+
+        analyze_program(source)
+
+    def test_nested_function_cannot_access_parent_parameter(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer YR x
+            HOW IZ I inner
+                FOUND YR x
+            IF U SAY SO
+
+            FOUND YR I IZ inner MKAY
+        IF U SAY SO
+
+        KTHXBYE
+        """
+
+        with self.assertRaises(SemanticError):
+            analyze_program(source)
+
+    def test_nested_function_cannot_access_parent_local_variable(self):
+        source = """
+        HAI
+        WAZZUP
+        I HAS A x ITZ 10
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I inner
+                FOUND YR x
+            IF U SAY SO
+
+            FOUND YR I IZ inner MKAY
+        IF U SAY SO
+
+        KTHXBYE
+        """
+
+        with self.assertRaises(SemanticError):
+            analyze_program(source)
+
+    def test_nested_function_removed_after_parent_scope_ends(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I inner
+                FOUND YR 1
+            IF U SAY SO
+
+            FOUND YR 0
+        IF U SAY SO
+
+        HOW IZ I another
+            FOUND YR I IZ inner MKAY
+        IF U SAY SO
+
+        KTHXBYE
+        """
+
+        with self.assertRaises(SemanticError):
+            analyze_program(source)   
+
+    def test_function_can_contain_nested_function(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I middle
+                HOW IZ I inner
+                    FOUND YR 1
+                IF U SAY SO
+
+                FOUND YR I IZ inner MKAY
+            IF U SAY SO
+
+            FOUND YR I IZ middle MKAY
+        IF U SAY SO
+
+        VISIBLE I IZ outer MKAY
+
+        KTHXBYE
+        """
+
+        analyze_program(source)
+
+    def test_nested_functions_can_call_sibling_functions(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I first
+                FOUND YR 1
+            IF U SAY SO
+
+            HOW IZ I second
+                FOUND YR I IZ first MKAY
+            IF U SAY SO
+
+            FOUND YR I IZ second MKAY
+        IF U SAY SO
+
+        VISIBLE I IZ outer MKAY
+
+        KTHXBYE
+        """
+
+        analyze_program(source)
+
+    def test_nested_function_can_call_itself(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I inner
+                FOUND YR I IZ inner MKAY
+            IF U SAY SO
+
+            FOUND YR I IZ inner MKAY
+        IF U SAY SO
+
+        KTHXBYE
+        """
+
+        analyze_program(source)
+
+    def test_nested_function_cannot_call_later_sibling(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I first
+                FOUND YR I IZ second MKAY
+            IF U SAY SO
+
+            HOW IZ I second
+                FOUND YR 1
+            IF U SAY SO
+
+            FOUND YR I IZ first MKAY
+        IF U SAY SO
+
+        KTHXBYE
+        """
+
+        with self.assertRaises(SemanticError):
+            analyze_program(source)
+
+    def test_nested_function_can_receive_parent_parameter(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer YR x
+            HOW IZ I inner YR y
+                FOUND YR y
+            IF U SAY SO
+
+            FOUND YR I IZ inner YR x MKAY
+        IF U SAY SO
+
+        VISIBLE I IZ outer YR 10 MKAY
+
+        KTHXBYE
+        """
+
+        analyze_program(source)
+
+    def test_duplicate_nested_function_names(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I outer
+            HOW IZ I inner
+                FOUND YR 1
+            IF U SAY SO
+
+            HOW IZ I inner
+                FOUND YR 2
+            IF U SAY SO
+
+            FOUND YR 0
+        IF U SAY SO
+
+        KTHXBYE
+        """
+
+        with self.assertRaises(SemanticError):
+            analyze_program(source)
+
+    def test_same_nested_function_name_in_separate_scopes(self):
+        source = """
+        HAI
+        WAZZUP
+        BUHBYE
+
+        HOW IZ I first_outer
+            HOW IZ I inner
+                FOUND YR 1
+            IF U SAY SO
+
+            FOUND YR I IZ inner MKAY
+        IF U SAY SO
+
+        HOW IZ I second_outer
+            HOW IZ I inner
+                FOUND YR 2
+            IF U SAY SO
+
+            FOUND YR I IZ inner MKAY
+        IF U SAY SO
+
+        VISIBLE I IZ first_outer MKAY
+        VISIBLE I IZ second_outer MKAY
+
+        KTHXBYE
+        """
+
+        analyze_program(source)
+        
 if __name__ == "__main__":
     unittest.main()
