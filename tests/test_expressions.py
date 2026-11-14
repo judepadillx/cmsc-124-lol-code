@@ -6,7 +6,7 @@ from src.errors import ParserError
 from src.lexer import tokenize
 from src.parser import Parser
 from src.ast_nodes import FunctionCall
-from src.data_type import DataType
+from src.values import DataType
 from src.tokens import TokenType
 
 

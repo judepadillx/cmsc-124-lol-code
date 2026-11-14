@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
-from src.data_type import DataType
+from src.values import DataType
 from src.tokens import TokenType
 
 # Hierarchy

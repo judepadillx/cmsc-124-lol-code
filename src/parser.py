@@ -21,7 +21,7 @@ from src.ast_nodes import (
 )
 from src.errors import ParserError
 from src.tokens import TokenType
-from src.data_type import DataType
+from src.values import DataType
 
 
 # Operators that take exactly two expressions
