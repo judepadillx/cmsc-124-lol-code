@@ -144,6 +144,30 @@ class Interpreter:
         """
         pass
 
+    def execute_statement(self, node: Statement | Expression) -> None:
+        """Dispatch a statement to its corresponding execution handler.
+
+        Args:
+            node: AST node representing the statement to execute.
+
+        Raises:
+            NotImplementedError: If the node type has no registered handler.
+        """
+        handler = self.dispatch_table.get(type(node))
+
+        if handler is not None:
+            handler(node)
+        elif isinstance(node, Expression):
+            try:
+                value = self.evaluate(node)        
+                self.environment.it = value
+            except LolRuntimeError as e:
+                raise LolRuntimeError(node.line_num, e.message) from e
+        else:
+            raise NotImplementedError(
+                f"'{type(node).__name__}' is not yet implemented."
+            )
+
     def execute_visible(self, visible: Visible) -> None:
         """Evaluate and display the operands of a VISIBLE statement.
 
@@ -190,29 +214,4 @@ class Interpreter:
             self.environment.assign(gimmeh.variable, value)
         except UndeclaredVariableError as e:
             raise SemanticError(gimmeh.line_num, e.message) from e
-        
-
-    def execute_statement(self, node: Statement | Expression) -> None:
-        """Dispatch a statement to its corresponding execution handler.
-
-        Args:
-            node: AST node representing the statement to execute.
-
-        Raises:
-            NotImplementedError: If the node type has no registered handler.
-        """
-        handler = self.dispatch_table.get(type(node))
-
-        if handler is not None:
-            handler(node)
-        elif isinstance(node, Expression):
-            try:
-                value = self.evaluate(node)        
-                self.environment.it = value
-            except LolRuntimeError as e:
-                raise LolRuntimeError(node.line_num, e.message) from e
-        else:
-            raise NotImplementedError(
-                f"'{type(node).__name__}' is not yet implemented."
-            )
         
