@@ -140,12 +140,12 @@ def tokenize(code):
                     # OBTW must not follow another statement on the same line
                     line_start = code.rfind("\n", 0, pos) + 1
                     if code[line_start:pos].strip():
-                        raise LexerError(f"Invalid OBTW on Line {line_count}.")
+                        raise LexerError(line_count, "Invalid OBTW")
 
                     # Move through the comment until a TLDR line is found
                     comment_pos = code.find("\n", match.end())
                     if comment_pos == -1:
-                        raise LexerError(f"Missing TLDR on Line {line_count}.")
+                        raise LexerError(line_count, "Missing TLDR")
 
                     comment_pos += 1
                     found_tldr = False
@@ -161,20 +161,20 @@ def tokenize(code):
                             if len(words) == 2 and not (
                                 words[1] == "BTW" or words[1].startswith("BTW ")
                             ):
-                                raise LexerError("Invalid TLDR line in comment.")
+                                raise LexerError(line_count, "Invalid TLDR")
                             found_tldr = True
                             break
 
                         comment_pos = line_end + 1
 
                     if not found_tldr:
-                        raise LexerError(f"Missing TLDR on Line {line_count}.")
+                        raise LexerError(line_count, "Missing TLDR")
 
                     line_count += code[pos:line_end].count("\n")
                     pos = line_end
 
                 elif token_type == TokenType.TLDR:
-                    raise LexerError(f"Unexpected TLDR on Line {line_count}.")
+                    raise LexerError(line_count, "Unexpected TLDR")
 
                 else:
                     # Create a token using the existing Token class
@@ -191,6 +191,6 @@ def tokenize(code):
                 next_linebreak = len(code)
 
             # Print untokenizable line
-            raise LexerError(f"Cannot tokenize on Line {line_count}.\n{code[pos:next_linebreak]}")
+            raise LexerError(line_count, "Lexer failed to tokenize.")
 
     return tokens
