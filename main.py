@@ -16,6 +16,7 @@ from src.errors import (
     LolRuntimeError,
 )
 from src.parser import Parser
+from src.parse_tree import ParseTreeParser
 from src.ast_nodes import Operand
 from src.interpreter import Interpreter
 
@@ -73,6 +74,7 @@ class LOLCODEGUI:
         run_bar = ttk.Frame(left_panel)
         run_bar.pack(fill=tk.X, pady=(8, 0))
         ttk.Button(run_bar, text="Run / Tokenize", command=self.run_lexer).pack(side=tk.LEFT)
+        ttk.Button(run_bar, text="Show Parse Tree", command=self.show_parse_tree).pack(side=tk.LEFT, padx=(8, 0))
         ttk.Button(run_bar, text="Clear Console", command=self.clear_console).pack(side=tk.LEFT, padx=(8, 0))
 
         # Lexeme table
@@ -223,6 +225,60 @@ class LOLCODEGUI:
 
         table.pack(fill=tk.BOTH, expand=True)
         return table
+
+
+    def show_parse_tree(self):
+        # Parse the editor contents without running the interpreter
+        code = self.editor.get("1.0", "end-1c")
+
+        try:
+            parser = ParseTreeParser(tokenize(code))
+            parser.parse_program()
+        except (LexerError, ParserError) as error:
+            messagebox.showerror("Parse Tree Error", str(error))
+            return
+
+        window = tk.Toplevel(self.root)
+        window.title("LOLCODE Parse Tree")
+        window.geometry("820x600")
+
+        tree_frame = ttk.Frame(window, padding=8)
+        tree_frame.pack(fill=tk.BOTH, expand=True)
+
+        tree_text = tk.Text(tree_frame, wrap="none", font=("Consolas", 11))
+
+        scroll_y = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=tree_text.yview)
+        scroll_x = ttk.Scrollbar(tree_frame, orient=tk.HORIZONTAL, command=tree_text.xview)
+        tree_text.configure(yscrollcommand=scroll_y.set, xscrollcommand=scroll_x.set)
+
+        tree_text.grid(row=0, column=0, sticky="nsew")
+        scroll_y.grid(row=0, column=1, sticky="ns")
+        scroll_x.grid(row=1, column=0, sticky="ew")
+        tree_frame.rowconfigure(0, weight=1)
+        tree_frame.columnconfigure(0, weight=1)
+
+        # Display grammar rules using connecting lines
+        lines = []
+
+
+
+        def add_tree_lines(node, prefix="", is_last=True, is_root=True):
+            if is_root:
+                lines.append(node.label)
+                next_prefix = ""
+            else:
+                lines.append(prefix + "|--- " + node.label)
+                next_prefix = prefix + ("     " if is_last else "|    ")
+
+            for index, child in enumerate(node.children):
+                last_child = index == len(node.children) - 1
+                add_tree_lines(child, next_prefix, last_child, False)
+
+        add_tree_lines(parser.parse_tree)
+
+        tree_text.insert(tk.END, "\n".join(lines))
+        tree_text.configure(state="disabled")
+
 
     def run_lexer(self):
         # Get the source code from the editor
