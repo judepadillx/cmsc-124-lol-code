@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from decimal import Decimal, ROUND_DOWN
+import math
 
 from src.errors import (
     DuplicateVariableError, 
@@ -25,11 +26,12 @@ from src.ast_nodes import (
     Switch,
     Case,
     Break,
-    Loop
+    Loop,
+    TypecastAssignment
 )
 from src.semantic_analyzer import SemanticAnalyzer
 from src.tokens import TokenType
-from src.values import DataType
+from src.values import DataType, cast_to_number, cast_value
 
 Value = int | float | str | bool | None
 
@@ -133,6 +135,7 @@ class Interpreter:
         self.dispatch_table: dict[type[Statement], Callable[[Statement], None]] = {
             Visible: self.execute_visible,
             Assignment: self.execute_assignment,
+            TypecastAssignment: self.execute_typecast_assignment,
             Gimmeh: self.execute_gimmeh,
             FunctionDefinition: self.execute_function_definition,
             Return: self.execute_return,
@@ -195,7 +198,7 @@ class Interpreter:
         raise LolRuntimeError(line_num, "Cannot convert value to TROOF.")
 
     
-    def cast_to_yarn(self, value: Value) -> str:
+    def cast_to_yarn(self, value: Value, line_num: int = 0, allow_noob: bool = False) -> str:
         """Convert a value to its LOLCODE YARN equivalent."""
 
         if value is None:
@@ -210,6 +213,9 @@ class Interpreter:
             return "WIN" if value else "FAIL"
 
         elif isinstance(value, float):
+            # Keep NUMBAR output finite before formatting it.
+            if not math.isfinite(value):
+                raise LolRuntimeError(line_num, "Cannot convert value to YARN.")
             truncated_value = Decimal(str(value)).quantize(
                 Decimal("0.01"),
                 rounding=ROUND_DOWN
@@ -218,7 +224,11 @@ class Interpreter:
             if truncated_value == 0:
                 truncated_value = Decimal("0.00")
 
-            return format(truncated_value, "f").rstrip("0").rstrip(".")
+            text = format(truncated_value, "f").rstrip("0").rstrip(".")
+            # NUMBAR values keep the .0 when the decimal part is zero
+            if "." not in text:
+                return text + ".0"
+            return text
 
         else:
             return str(value)
@@ -272,7 +282,11 @@ class Interpreter:
                 # Evaluate first and second operands to get their values
                 left = self.evaluate(expression.operands[0])
                 right = self.evaluate(expression.operands[1])
-            
+
+                # Convert numeric YARNs and TROOFs before the numeric check.
+                left = cast_to_number(left, expression.line_num)
+                right = cast_to_number(right, expression.line_num)
+
                 # Require numeric operands, excluding boolean values
                 if (not isinstance(left, (int, float)) or isinstance(left, bool) or
                     not isinstance(right, (int, float)) or isinstance(right, bool)
@@ -295,6 +309,12 @@ class Interpreter:
                             expression.line_num,
                             "Cannot divide by zero."
                         )
+                    # Truncate NUMBR division results toward zero.
+                    if isinstance(left, int) and isinstance(right, int):
+                        answer = abs(left) // abs(right)
+                        if (left < 0) != (right < 0):
+                            answer = -answer
+                        return answer
                     return left / right
                 elif expression.operator_type == TokenType.MOD_OF:
                     if right == 0:
@@ -304,8 +324,13 @@ class Interpreter:
                         )
                     return left % right
                 elif expression.operator_type == TokenType.BIGGR_OF:
+                    # A NUMBAR operand means the result is also NUMBAR.
+                    if isinstance(left, float) or isinstance(right, float):
+                        return float(max(left, right))
                     return max(left, right)
                 elif expression.operator_type == TokenType.SMALLR_OF:
+                    if isinstance(left, float) or isinstance(right, float):
+                        return float(min(left, right))
                     return min(left, right)
 
             # Check if the operator is boolean
@@ -353,6 +378,10 @@ class Interpreter:
             }:
                 left = self.evaluate(expression.operands[0])
                 right = self.evaluate(expression.operands[1])
+
+                # Compare values without implicit typecasting.
+                if isinstance(left, bool) != isinstance(right, bool):
+                    return expression.operator_type == TokenType.DIFFRINT
 
                 if expression.operator_type == TokenType.BOTH_SAEM:
                     return left == right
@@ -676,6 +705,15 @@ class Interpreter:
             raise SemanticError(assignment.line_num, e.message) from e
         except LolRuntimeError as e:
             raise LolRuntimeError(assignment.expression.line_num, e.message) from e
+
+    def execute_typecast_assignment(self, statement: TypecastAssignment) -> None:
+        """Update an existing variable for an IS NOW A statement."""
+        try:
+            value = self.environment.lookup(statement.variable)
+            converted = cast_value(value, statement.target_type, statement.line_num)
+            self.environment.assign(statement.variable, converted)
+        except UndeclaredVariableError as error:
+            raise SemanticError(statement.line_num, error.message) from error
 
     def execute_gimmeh(self, gimmeh: Gimmeh) -> None:
         """Receive user input and store it in an existing variable.
