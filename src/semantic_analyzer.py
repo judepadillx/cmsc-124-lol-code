@@ -2,22 +2,23 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from src.ast_nodes import (
-    VariableDeclaration, 
+    VariableDeclaration,
     Operand,
-    Operation, 
-    Concatenation, 
-    Maek, 
-    FunctionCall, 
+    Operation,
+    Concatenation,
+    Maek,
+    FunctionCall,
     Visible,
     Assignment,
     Gimmeh,
     TypecastAssignment,
     If,
-    Switch, 
+    Switch,
     Loop,
+    Break,
     FunctionDefinition,
     Return,
-    Expression, 
+    Expression,
     Statement,
     Program
 )
@@ -43,6 +44,12 @@ class SemanticAnalyzer:
         # Initialize the function registry.
         # Each function name maps to its FunctionInfo.
         self.functions: FunctionRegistry = FunctionRegistry()
+
+        # Track whether the analyzer is currently checking a function
+        self.inside_function = False
+
+        # Track the number of enclosing loops and switches
+        self.control_structure_depth = 0
 
     def analyze(self, program: Program) -> None:
         """Analyze a LOLCODE program for semantic errors."""
@@ -97,8 +104,32 @@ class SemanticAnalyzer:
             self.check_loop(statement, current_registry)
         elif isinstance(statement, FunctionDefinition):
             self.check_function_definition(statement, current_registry)
+        elif isinstance(statement, Break):
+            self.check_break(statement)
         elif isinstance(statement, Return):
-            self.check_expression(statement.expression, current_registry)
+            self.check_return(statement, current_registry)
+
+    def check_break(self, statement: Break) -> None:
+        """Check whether GTFO is used in a valid control structure."""
+
+        if self.control_structure_depth == 0 and not self.inside_function:
+            raise SemanticError(
+                statement.line_num,
+                "GTFO must be inside a loop, switch, or function."
+            )
+
+
+    def check_return(
+        self, statement: Return, current_registry: FunctionRegistry) -> None:
+        """Check whether FOUND YR is used inside a function."""
+
+        if not self.inside_function:
+            raise SemanticError(
+                statement.line_num,
+                "FOUND YR must be inside a function."
+            )
+
+        self.check_expression(statement.expression, current_registry)
 
     def check_operand(self, operand: Operand) -> None:
         if operand.kind == TokenType.VARIABLE_IDENTIFIER:
