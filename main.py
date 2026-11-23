@@ -280,6 +280,21 @@ class LOLCODEGUI:
         tree_text.insert(tk.END, "\n".join(lines))
         tree_text.configure(state="disabled")
 
+    def update_symbol_table(self):
+        """Refresh the symbol table using the interpreter's current environment."""
+        for item in self.symbol_table.get_children():
+            self.symbol_table.delete(item)
+
+        variables = self.interpreter.environment.get_variables()
+
+        for name, value in variables.items():
+            display_value = "NOOB" if value is None else value
+
+            self.symbol_table.insert(
+                "",
+                tk.END,
+                values=(name, display_value, get_data_type(value).name)
+            )
 
     def run_lexer(self):
         # Get the source code from the editor
@@ -314,14 +329,7 @@ class LOLCODEGUI:
                     
             self.run_interpreter(tree)
 
-            variables = self.interpreter.environment.get_variables()
-
-            for name, value in variables.items():
-                self.symbol_table.insert(
-                    "",
-                    tk.END,
-                    values=(name, value, get_data_type(value).name)
-                )
+            self.update_symbol_table()
 
         except (LexerError, ParserError) as error:
             # Errors found before the program runs: clear the console and show the message
@@ -335,15 +343,15 @@ class LOLCODEGUI:
             else:
                 self.write_to_console("\n" + str(error))
 
-        except Exception as error:
-            # Display unexpected errors
-            self.console.config(state=tk.NORMAL)
-            self.console.delete("1.0", tk.END)
-            self.console.insert(
-                tk.END,
-                "Error: " + str(error)
-            )
-            self.console.config(state=tk.DISABLED)
+        # except Exception as error:
+        #     # Display unexpected errors
+        #     self.console.config(state=tk.NORMAL)
+        #     self.console.delete("1.0", tk.END)
+        #     self.console.insert(
+        #         tk.END,
+        #         "Error: " + str(error)
+        #     )
+        #     self.console.config(state=tk.DISABLED)
 
     def run_interpreter(self, tree):
         """Executes the program.
@@ -352,7 +360,7 @@ class LOLCODEGUI:
             tree: The parse tree of the program"""
         self.clear_console()
 
-        self.interpreter = Interpreter(self.write_to_console, self.read_from_user)
+        self.interpreter = Interpreter(self.write_to_console, self.read_from_user, self.update_symbol_table)
         self.interpreter.execute(tree)
 
 if __name__ == "__main__":

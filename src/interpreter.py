@@ -123,7 +123,12 @@ class FunctionExitSignal(Exception):
 class Interpreter:
     """Execute LOLCODE programs by processing their AST nodes."""
 
-    def __init__(self, write: Callable[[str], None], read: Callable[[], str]) -> None:
+    def __init__(
+        self, 
+        write: Callable[[str], None], 
+        read: Callable[[], str],
+        on_update: Callable[[], None] | None = None
+    ) -> None:
         """Initialize the interpreter and its execution dependencies.
 
         Args:
@@ -132,6 +137,7 @@ class Interpreter:
         """
         self.write = write
         self.read = read
+        self.on_update = on_update
         self.environment = Environment()
         self.function_scopes = [{}]
         self.control_structure_depth = 0
@@ -148,6 +154,11 @@ class Interpreter:
             Break: self.execute_break,
             Loop: self.execute_loop
         }
+
+    def _notify_update(self) -> None:
+        """Notify the GUI that the variable values have changed."""
+        if self.on_update is not None:
+            self.on_update()
 
     def execute(self, program: Program) -> None:
         """Execute a program's declarations and statements.
@@ -180,6 +191,8 @@ class Interpreter:
                 self.environment.declare(declaration.name, value)
             except DuplicateVariableError as e:
                 raise SemanticError(declaration.line_num, e.message) from e
+
+            self._notify_update()
         for statement in program.statements:
             self.execute_statement(statement)
 
@@ -661,12 +674,13 @@ class Interpreter:
                         statement.variable,
                         current_value + 1
                     )
-
+                    self._notify_update()
                 elif statement.operation == TokenType.NERFIN:
                     self.environment.assign(
                         statement.variable,
                         current_value - 1
                     )
+                    self._notify_update()
 
         except BreakSignal:
             # GTFO exits the current loop
@@ -705,6 +719,7 @@ class Interpreter:
         try:
             value = self.evaluate(assignment.expression)
             self.environment.assign(assignment.variable, value)
+            self._notify_update()
         except UndeclaredVariableError as e:
             raise SemanticError(assignment.line_num, e.message) from e
         except LolRuntimeError as e:
@@ -716,6 +731,7 @@ class Interpreter:
             value = self.environment.lookup(statement.variable)
             converted = cast_value(value, statement.target_type, statement.line_num)
             self.environment.assign(statement.variable, converted)
+            self._notify_update()
         except UndeclaredVariableError as error:
             raise SemanticError(statement.line_num, error.message) from error
 
@@ -728,6 +744,7 @@ class Interpreter:
         try:
             value = self.read()
             self.environment.assign(gimmeh.variable, value)
+            self._notify_update()
         except UndeclaredVariableError as e:
             raise SemanticError(gimmeh.line_num, e.message) from e
 

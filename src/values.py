@@ -166,7 +166,7 @@ def get_data_type(value: Value) -> DataType:
         return DataType.NUMBAR
     elif isinstance(value, str):
         return DataType.YARN
-    elif isinstance(value, None):
+    elif value is None:
         return DataType.NOOB
 
     raise TypeError("Unsupported value type.")
