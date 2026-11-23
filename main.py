@@ -19,6 +19,7 @@ from src.parser import Parser
 from src.parse_tree import ParseTreeParser
 from src.ast_nodes import Operand
 from src.interpreter import Interpreter
+from src.values import get_data_type
 
 class LOLCODEGUI:
     def __init__(self, root):
@@ -89,13 +90,13 @@ class LOLCODEGUI:
         )
 
         # Symbol table
-        symbol_frame = ttk.LabelFrame(right_panel, text="Symbol Table (declarations detected)", padding=5)
+        symbol_frame = ttk.LabelFrame(right_panel, text="Symbol Table", padding=5)
         symbol_frame.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
 
         self.symbol_table = self.make_table(
             symbol_frame,
             columns=("variable", "value", "classification"),
-            headings=("Variable", "Initial Value", "Value Token Type"),
+            headings=("Variable", "Value", "Data Type"),
             widths=(150, 150, 170),
         )
 
@@ -310,33 +311,17 @@ class LOLCODEGUI:
                         token.line_num
                     )
                 )
-                
-            # Display the detected variable declarations
-            for decl in tree.declarations:
-                name = decl.name
-                initial_value = decl.initial_value
-
-                if initial_value is None:
-                    self.symbol_table.insert(
-                        "", tk.END,
-                        values=(decl.name, "(not initialized)", "")
-                    )
-                elif isinstance(initial_value, Operand):
-                    self.symbol_table.insert(
-                        "", tk.END,
-                        values=(
-                            decl.name,
-                            initial_value.value,
-                            initial_value.kind.name
-                        )
-                    )
-                else:
-                    self.symbol_table.insert(
-                        "", tk.END,
-                        values=(decl.name, "(must be evaluated)", "")
-                    )            
                     
             self.run_interpreter(tree)
+
+            variables = self.interpreter.environment.get_variables()
+
+            for name, value in variables.items():
+                self.symbol_table.insert(
+                    "",
+                    tk.END,
+                    values=(name, value, get_data_type(value).name)
+                )
 
         except (LexerError, ParserError) as error:
             # Errors found before the program runs: clear the console and show the message
@@ -367,8 +352,8 @@ class LOLCODEGUI:
             tree: The parse tree of the program"""
         self.clear_console()
 
-        interpreter = Interpreter(self.write_to_console, self.read_from_user)
-        interpreter.execute(tree)
+        self.interpreter = Interpreter(self.write_to_console, self.read_from_user)
+        self.interpreter.execute(tree)
 
 if __name__ == "__main__":
     root = tk.Tk()

@@ -98,6 +98,10 @@ class Environment:
         self._check_declared(variable_name)
         self.variables[variable_name] = value
 
+    def get_variables(self) -> dict[str, Value]:
+        """Return a copy of the current variables."""
+        return self.variables.copy()
+
 class ReturnSignal(Exception):
     """Custom exception to signal a return from a function."""
     def __init__(self, value: Value) -> None:
