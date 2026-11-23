@@ -190,7 +190,7 @@ class LOLCODEGUI:
             text: The string to display in the console.
         """
         self.console.config(state=tk.NORMAL)
-        self.console.insert(tk.END, text)
+        self.console.insert(tk.END, text + "\n")
         self.console.config(state=tk.DISABLED)
 
     def submit_input(self):
