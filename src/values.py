@@ -155,3 +155,19 @@ def comparison_equal(left: Value, right: Value) -> bool:
     elif type(left) is type(right):
         return left == right
     return False
+
+def get_data_type(value: Value) -> DataType:
+    """Determine the LOLCODE data type of a value."""
+    if isinstance(value, bool):
+        return DataType.TROOF
+    elif isinstance(value, int):
+        return DataType.NUMBR
+    elif isinstance(value, float):
+        return DataType.NUMBAR
+    elif isinstance(value, str):
+        return DataType.YARN
+    elif value is None:
+        return DataType.NOOB
+
+    raise TypeError("Unsupported value type.")
+    

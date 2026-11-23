@@ -115,10 +115,18 @@ class Parser:
     def parse_program(self):
         """Parse the entire program and return a Program node."""
 
-        # Comment-only lines may come before HAI (they leave NEWLINE tokens behind)
         self.skip_newlines()
 
-        # HAI must be the first token
+        # Parse function definitions before HAI
+        external_functions = []
+
+        while self.peek() is not None and self.peek().type == TokenType.HOW_IZ_I:
+            external_functions.append(self.parse_function_definition())
+            self.skip_newlines()
+
+        self.skip_newlines()
+
+        # HAI marks the beginning of the main program
         hai_token = self.expect(TokenType.HAI)
         self.expect(TokenType.NEWLINE)
 
@@ -152,9 +160,12 @@ class Parser:
 
         self.expect(TokenType.KTHXBYE)
 
-        # Allow the program to end immediately after KTHXBYE. If a newline exists, consume it.
-        if self.peek() is not None and self.peek().type == TokenType.NEWLINE:
-            self.advance()
+        self.skip_newlines()
+
+        # Parse function definitions after KTHXBYE
+        while self.peek() is not None and self.peek().type == TokenType.HOW_IZ_I:
+            external_functions.append(self.parse_function_definition())
+            self.skip_newlines()
 
         self.skip_newlines()
 
@@ -163,6 +174,9 @@ class Parser:
             current_token = self.peek()
             raise ParserError(current_token.line_num, "End of Code", current_token.type)
 
+        # Register external functions before executing main statements
+        statements = external_functions + statements
+        
         return Program(hai_token.line_num, declarations, statements)
 
     def parse_variable_declaration(self):
@@ -362,7 +376,22 @@ class Parser:
         while self.peek() is not None and self.peek().type == TokenType.OMG:
             omg_token = self.advance()  # Consume OMG
 
-            case_value = self.parse_expression()
+            case_value = self.peek()
+
+            if case_value is None or case_value.type not in {
+                TokenType.NUMBR_LITERAL,
+                TokenType.NUMBAR_LITERAL,
+                TokenType.YARN_LITERAL,
+                TokenType.TROOF_LITERAL,
+                TokenType.VARIABLE_IDENTIFIER,
+            }:
+                line_num = case_value.line_num if case_value else omg_token.line_num
+                found = case_value.type if case_value else None
+                raise ParserError(line_num, "literal value for OMG case", found)
+
+            case_value = self.advance()
+            case_value = Operand(case_value.line_num, case_value.type, case_value.lexeme)
+
             self.expect(TokenType.NEWLINE)
 
             statements = self.parse_statements_until({TokenType.OMG, TokenType.OMGWTF, TokenType.OIC})
@@ -411,14 +440,13 @@ class Parser:
         variable = self.expect(TokenType.VARIABLE_IDENTIFIER)
 
         current_token = self.peek()
-        if current_token is None:
-            self.expect(TokenType.TIL)
 
-        if current_token.type not in {TokenType.TIL, TokenType.WILE}:
-            raise ParserError(current_token.line_num, "TIL or WILE", current_token.type)
-
-        condition_type = self.advance()  # Consume TIL or WILE
-        condition = self.parse_expression()
+        if current_token is not None and current_token.type in {TokenType.TIL, TokenType.WILE}:
+            condition_type = self.advance().type
+            condition = self.parse_expression()
+        else:
+            condition_type = None
+            condition = None
 
         self.expect(TokenType.NEWLINE)
 
@@ -439,7 +467,7 @@ class Parser:
             loop_name.lexeme,
             operation.type,
             variable.lexeme,
-            condition_type.type,
+            condition_type,
             condition,
             statements,
         )
@@ -507,7 +535,11 @@ class Parser:
         })
 
         self.expect(TokenType.IF_U_SAY_SO)
-        self.expect(TokenType.NEWLINE)
+
+        # Require a newline if another token follows.
+        # EOF immediately after IF U SAY SO is allowed.
+        if self.peek() is not None:
+            self.expect(TokenType.NEWLINE)
 
         self.block_stack.pop()
 

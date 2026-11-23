@@ -67,7 +67,7 @@ class TestLOLCODEGUI(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0][0], "age")
         self.assertEqual(rows[0][1], "20")
-        self.assertEqual(rows[0][2], "NUMBR_LITERAL")
+        self.assertEqual(rows[0][2], "NUMBR")
 
     def test_run_lexer_displays_uninitialized_variable(self):
         source = """HAI
@@ -86,7 +86,7 @@ class TestLOLCODEGUI(unittest.TestCase):
 
         self.assertEqual(
             rows,
-            [("age", "(not initialized)", "")]
+            [("age", "NOOB", "NOOB")]
         )
 
     def test_run_lexer_displays_parser_error(self):

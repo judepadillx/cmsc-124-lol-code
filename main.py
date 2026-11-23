@@ -19,112 +19,174 @@ from src.parser import Parser
 from src.parse_tree import ParseTreeParser
 from src.ast_nodes import Operand
 from src.interpreter import Interpreter
+from src.values import get_data_type
 
 class LOLCODEGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("LOLCODE Interpreter - Lexical Analyzer")
         self.root.geometry("1200x760")
+        self.root.minsize(900, 600)
         self.current_path = None
 
         self.build_layout()
 
     def build_layout(self):
-        # Main area: editor on the left, tables on the right
-        main = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
-        main.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
+        # Main Container
+        container = ttk.Frame(self.root)
+        container.pack(fill=tk.BOTH, expand=True)
 
+        # Console Split
+        main_container = ttk.Panedwindow(container, orient=tk.VERTICAL)
+        main_container.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
+
+        # Tables Split
+        main = ttk.Panedwindow(main_container, orient=tk.HORIZONTAL)
+        main_container.add(main, weight=4)
+
+        # Left Panel
         left_panel = ttk.Frame(main, padding=6)
-        right_panel = ttk.Frame(main, padding=6)
         main.add(left_panel, weight=3)
-        main.add(right_panel, weight=4)
 
-        # File bar
+        # File Bar
         file_bar = ttk.Frame(left_panel)
-        file_bar.pack(fill=tk.X, pady=(0, 6))
+        file_bar.pack(side=tk.TOP, fill=tk.X, pady=(0, 6))
 
         self.file_label = ttk.Label(file_bar, text="No file selected", anchor="w")
         self.file_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        ttk.Button(file_bar, text="Browse…", command=self.open_file).pack(side=tk.RIGHT)
+        ttk.Button(file_bar, text="Browse...", command=self.open_file).pack(side=tk.RIGHT)
 
-        # Editable source editor w/ a vertical scrollbar
-        editor_frame = ttk.LabelFrame(left_panel, text="Code Editor", padding=5)
-        editor_frame.pack(fill=tk.BOTH, expand=True)
+        # Editor Container
+        editor_container = ttk.Frame(left_panel)
+        editor_container.pack(fill=tk.BOTH, expand=True)
 
-        self.line_numbers = tk.Text(editor_frame, width=4, state=tk.DISABLED, takefocus=0, font=("Consolas", 11), background="#f0f0f0", foreground="#666666", wrap=tk.NONE, cursor="arrow",)
+        # Editor gets flexible space.
+        # Button row keeps its required height.
+        editor_container.rowconfigure(0, weight=1)
+        editor_container.rowconfigure(1, weight=0)
+        editor_container.columnconfigure(0, weight=1)
+
+        # Code Editor
+        editor_frame = ttk.LabelFrame(editor_container, text="Code Editor", padding=5)
+        editor_frame.grid(row=0, column=0, sticky="nsew")
+
+        self.line_numbers = tk.Text(
+            editor_frame, width=4, state=tk.DISABLED, takefocus=0,
+            font=("Consolas", 11), background="#f0f0f0",
+            foreground="#666666", wrap=tk.NONE, cursor="arrow"
+        )
         self.line_numbers.tag_configure("right", justify="right")
 
         self.editor = tk.Text(editor_frame, wrap=tk.NONE, undo=True, font=("Consolas", 11))
-        self.editor_scroll_y = ttk.Scrollbar(editor_frame, orient=tk.VERTICAL, command=self.scroll_both)
-        editor_scroll_x = ttk.Scrollbar(editor_frame, orient=tk.HORIZONTAL, command=self.editor.xview)
-        self.editor.configure(yscrollcommand=self.on_editor_scroll, xscrollcommand=editor_scroll_x.set)
-        
+
+        self.editor_scroll_y = ttk.Scrollbar(
+            editor_frame, orient=tk.VERTICAL, command=self.scroll_both
+        )
+
+        editor_scroll_x = ttk.Scrollbar(
+            editor_frame, orient=tk.HORIZONTAL, command=self.editor.xview
+        )
+
+        self.editor.configure(
+            yscrollcommand=self.on_editor_scroll,
+            xscrollcommand=editor_scroll_x.set
+        )
+
         self.line_numbers.grid(row=0, column=0, sticky="ns")
         self.editor.grid(row=0, column=1, sticky="nsew")
         self.editor_scroll_y.grid(row=0, column=2, sticky="ns")
         editor_scroll_x.grid(row=1, column=1, sticky="ew")
+
         editor_frame.rowconfigure(0, weight=1)
-        editor_frame.columnconfigure(0, weight=1)
+        editor_frame.columnconfigure(1, weight=1)
 
         self.editor.bind("<KeyRelease>", self.update_line_numbers)
         self.update_line_numbers()
 
-        # Run button
-        run_bar = ttk.Frame(left_panel)
-        run_bar.pack(fill=tk.X, pady=(8, 0))
+        # Editor Action Buttons
+        run_bar = ttk.Frame(editor_container)
+        run_bar.grid(row=1, column=0, sticky="ew", pady=(6, 0))
+
         ttk.Button(run_bar, text="Run / Tokenize", command=self.run_lexer).pack(side=tk.LEFT)
         ttk.Button(run_bar, text="Show Parse Tree", command=self.show_parse_tree).pack(side=tk.LEFT, padx=(8, 0))
         ttk.Button(run_bar, text="Clear Console", command=self.clear_console).pack(side=tk.LEFT, padx=(8, 0))
 
-        # Lexeme table
-        lexeme_frame = ttk.LabelFrame(right_panel, text="List of Tokens / Lexemes", padding=5)
-        lexeme_frame.pack(fill=tk.BOTH, expand=True)
+        # Right Panel
+        right_panel = ttk.Frame(main, padding=6)
+        main.add(right_panel, weight=4)
+
+        # Resizable Tables
+        table_split = ttk.Panedwindow(right_panel, orient=tk.VERTICAL)
+        table_split.pack(fill=tk.BOTH, expand=True)
+
+        # Lexeme Tables
+        lexeme_frame = ttk.LabelFrame(table_split, text="List of Tokens / Lexemes", padding=5)
+        table_split.add(lexeme_frame, weight=3)
 
         self.lexeme_table = self.make_table(
             lexeme_frame,
             columns=("lexeme", "classification", "line"),
             headings=("Lexeme", "Classification", "Line"),
-            widths=(180, 220, 55),
+            widths=(180, 220, 55)
         )
 
-        # Symbol table
-        symbol_frame = ttk.LabelFrame(right_panel, text="Symbol Table (declarations detected)", padding=5)
-        symbol_frame.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
+        # Symbol Table
+        symbol_frame = ttk.LabelFrame(table_split, text="Symbol Table", padding=5)
+        table_split.add(symbol_frame, weight=2)
 
         self.symbol_table = self.make_table(
             symbol_frame,
             columns=("variable", "value", "classification"),
-            headings=("Variable", "Initial Value", "Value Token Type"),
-            widths=(150, 150, 170),
+            headings=("Variable", "Value", "Data Type"),
+            widths=(150, 150, 170)
         )
 
-        # Console and input row at the bottom
-        bottom = ttk.LabelFrame(self.root, text="Console / Program I/O", padding=6)
-        bottom.pack(fill=tk.X, padx=8, pady=(0, 8))
+        # Console
+        bottom = ttk.LabelFrame(main_container, text="Console / Program I/O", padding=6)
+        main_container.add(bottom, weight=1)
 
-        # The console and its scrollbar get their own frame
+        # Console gets flexible space.
+        # Input row keeps its required height.
+        bottom.rowconfigure(0, weight=1)
+        bottom.rowconfigure(1, weight=0)
+        bottom.columnconfigure(0, weight=1)
+
+        # Console Input
         console_frame = ttk.Frame(bottom)
-        console_frame.pack(fill=tk.BOTH, expand=True)
+        console_frame.grid(row=0, column=0, sticky="nsew")
 
-        self.console = tk.Text(console_frame, height=7, wrap=tk.WORD, state=tk.DISABLED, font=("Consolas", 10))
-        console_scroll = ttk.Scrollbar(console_frame, orient=tk.VERTICAL, command=self.console.yview)
+        self.console = tk.Text(
+            console_frame, height=7, wrap=tk.WORD,
+            state=tk.DISABLED, font=("Consolas", 10)
+        )
+
+        console_scroll = ttk.Scrollbar(
+            console_frame, orient=tk.VERTICAL, command=self.console.yview
+        )
+
         self.console.configure(yscrollcommand=console_scroll.set)
+
         self.console.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         console_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # Input row for GIMMEH, below the console
+        # Input Row
         input_frame = ttk.Frame(bottom)
-        input_frame.pack(fill=tk.X, pady=(6, 0))
+        input_frame.grid(row=1, column=0, sticky="ew", pady=(6, 0))
+
+        input_frame.columnconfigure(1, weight=1)
+
+        ttk.Label(input_frame, text="Input:").grid(row=0, column=0, padx=(0, 6))
 
         self.input_var = tk.StringVar()
         self.input_entry = ttk.Entry(input_frame, textvariable=self.input_var)
-        self.input_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.input_entry.grid(row=0, column=1, sticky="ew")
+
         self.input_done = tk.BooleanVar(value=False)
 
-        ttk.Button(
-            input_frame, text="Submit", command=self.submit_input
-        ).pack(side=tk.LEFT, padx=(6, 0))
+        ttk.Button(input_frame, text="Submit", command=self.submit_input).grid(
+            row=0, column=2, padx=(6, 0)
+        )
 
     def update_line_numbers(self, event=None):
         """Rewrite the line number column to match the editor's line count."""
@@ -190,7 +252,7 @@ class LOLCODEGUI:
             text: The string to display in the console.
         """
         self.console.config(state=tk.NORMAL)
-        self.console.insert(tk.END, text)
+        self.console.insert(tk.END, text + "\n")
         self.console.config(state=tk.DISABLED)
 
     def submit_input(self):
@@ -279,6 +341,26 @@ class LOLCODEGUI:
         tree_text.insert(tk.END, "\n".join(lines))
         tree_text.configure(state="disabled")
 
+    def update_symbol_table(self):
+        """Refresh the symbol table using the interpreter's current environment."""
+        for item in self.symbol_table.get_children():
+            self.symbol_table.delete(item)
+
+        variables = self.interpreter.environment.get_variables()
+
+        for name, value in variables.items():
+            if value is None:
+                display_value = "NOOB"
+            elif isinstance(value, bool):
+                display_value = "WIN" if value else "FAIL"
+            else:
+                display_value = value
+                
+            self.symbol_table.insert(
+                "",
+                tk.END,
+                values=(name, display_value, get_data_type(value).name)
+            )
 
     def run_lexer(self):
         # Get the source code from the editor
@@ -310,33 +392,10 @@ class LOLCODEGUI:
                         token.line_num
                     )
                 )
-                
-            # Display the detected variable declarations
-            for decl in tree.declarations:
-                name = decl.name
-                initial_value = decl.initial_value
-
-                if initial_value is None:
-                    self.symbol_table.insert(
-                        "", tk.END,
-                        values=(decl.name, "(not initialized)", "")
-                    )
-                elif isinstance(initial_value, Operand):
-                    self.symbol_table.insert(
-                        "", tk.END,
-                        values=(
-                            decl.name,
-                            initial_value.value,
-                            initial_value.kind.name
-                        )
-                    )
-                else:
-                    self.symbol_table.insert(
-                        "", tk.END,
-                        values=(decl.name, "(must be evaluated)", "")
-                    )            
                     
             self.run_interpreter(tree)
+
+            self.update_symbol_table()
 
         except (LexerError, ParserError) as error:
             # Errors found before the program runs: clear the console and show the message
@@ -345,10 +404,7 @@ class LOLCODEGUI:
             self.console.insert(tk.END, str(error))
             self.console.config(state=tk.DISABLED)
         except (SemanticError, LolRuntimeError) as error:
-            if self.console.get("1.0", "end-1c") == "":
-                self.write_to_console(str(error))
-            else:
-                self.write_to_console("\n" + str(error))
+            self.write_to_console(str(error))
 
         except Exception as error:
             # Display unexpected errors
@@ -367,8 +423,8 @@ class LOLCODEGUI:
             tree: The parse tree of the program"""
         self.clear_console()
 
-        interpreter = Interpreter(self.write_to_console, self.read_from_user)
-        interpreter.execute(tree)
+        self.interpreter = Interpreter(self.write_to_console, self.read_from_user, self.update_symbol_table)
+        self.interpreter.execute(tree)
 
 if __name__ == "__main__":
     root = tk.Tk()

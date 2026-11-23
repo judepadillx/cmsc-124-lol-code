@@ -98,6 +98,10 @@ class Environment:
         self._check_declared(variable_name)
         self.variables[variable_name] = value
 
+    def get_variables(self) -> dict[str, Value]:
+        """Return a copy of the current variables."""
+        return self.variables.copy()
+
 class ReturnSignal(Exception):
     """Custom exception to signal a return from a function."""
     def __init__(self, value: Value) -> None:
@@ -119,7 +123,12 @@ class FunctionExitSignal(Exception):
 class Interpreter:
     """Execute LOLCODE programs by processing their AST nodes."""
 
-    def __init__(self, write: Callable[[str], None], read: Callable[[], str]) -> None:
+    def __init__(
+        self, 
+        write: Callable[[str], None], 
+        read: Callable[[], str],
+        on_update: Callable[[], None] | None = None
+    ) -> None:
         """Initialize the interpreter and its execution dependencies.
 
         Args:
@@ -128,6 +137,7 @@ class Interpreter:
         """
         self.write = write
         self.read = read
+        self.on_update = on_update
         self.environment = Environment()
         self.function_scopes = [{}]
         self.control_structure_depth = 0
@@ -144,6 +154,11 @@ class Interpreter:
             Break: self.execute_break,
             Loop: self.execute_loop
         }
+
+    def _notify_update(self) -> None:
+        """Notify the GUI that the variable values have changed."""
+        if self.on_update is not None:
+            self.on_update()
 
     def execute(self, program: Program) -> None:
         """Execute a program's declarations and statements.
@@ -176,6 +191,8 @@ class Interpreter:
                 self.environment.declare(declaration.name, value)
             except DuplicateVariableError as e:
                 raise SemanticError(declaration.line_num, e.message) from e
+
+            self._notify_update()
         for statement in program.statements:
             self.execute_statement(statement)
 
@@ -251,6 +268,9 @@ class Interpreter:
         # Check if the expression is an operand (literal or variable).
         if isinstance(expression, Operand):
             if expression.kind == TokenType.VARIABLE_IDENTIFIER:    # Operand refers to existing var
+                if expression.value == "IT":
+                    return self.environment.it
+                
                 return self.environment.lookup(expression.value)
             
             elif expression.kind == TokenType.NUMBR_LITERAL:        # Operand is a whole number
@@ -621,20 +641,21 @@ class Interpreter:
         try:
             while True:
 
-                # Evaluate the loop condition
-                condition = self.evaluate(statement.condition)
-                condition = self.cast_to_troof(
-                    condition,
-                    statement.condition.line_num
-                )
+                # Evaluate the loop condition only if one is specified
+                if statement.condition is not None:
+                    condition = self.evaluate(statement.condition)
+                    condition = self.cast_to_troof(
+                        condition,
+                        statement.condition.line_num
+                    )
 
-                # TIL stops the loop when the condition becomes WIN
-                if statement.condition_type == TokenType.TIL and condition:
-                    break
+                    # TIL stops the loop when the condition becomes WIN
+                    if statement.condition_type == TokenType.TIL and condition:
+                        break
 
-                # WILE stops the loop when the condition becomes FAIL
-                elif statement.condition_type == TokenType.WILE and not condition:
-                    break
+                    # WILE stops the loop when the condition becomes FAIL
+                    elif statement.condition_type == TokenType.WILE and not condition:
+                        break
 
                 # Execute the statements inside the loop
                 for nested_statement in statement.statements:
@@ -657,12 +678,13 @@ class Interpreter:
                         statement.variable,
                         current_value + 1
                     )
-
+                    self._notify_update()
                 elif statement.operation == TokenType.NERFIN:
                     self.environment.assign(
                         statement.variable,
                         current_value - 1
                     )
+                    self._notify_update()
 
         except BreakSignal:
             # GTFO exits the current loop
@@ -701,6 +723,7 @@ class Interpreter:
         try:
             value = self.evaluate(assignment.expression)
             self.environment.assign(assignment.variable, value)
+            self._notify_update()
         except UndeclaredVariableError as e:
             raise SemanticError(assignment.line_num, e.message) from e
         except LolRuntimeError as e:
@@ -712,6 +735,7 @@ class Interpreter:
             value = self.environment.lookup(statement.variable)
             converted = cast_value(value, statement.target_type, statement.line_num)
             self.environment.assign(statement.variable, converted)
+            self._notify_update()
         except UndeclaredVariableError as error:
             raise SemanticError(statement.line_num, error.message) from error
 
@@ -723,7 +747,9 @@ class Interpreter:
         """
         try:
             value = self.read()
+            self.write(value)
             self.environment.assign(gimmeh.variable, value)
+            self._notify_update()
         except UndeclaredVariableError as e:
             raise SemanticError(gimmeh.line_num, e.message) from e
 

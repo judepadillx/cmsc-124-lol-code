@@ -10,3 +10,6 @@ gh-issue-sync.ps1
 
 # Scratch python file
 scratch.py
+
+# Custom Sample Test Cases
+tests/samples/*

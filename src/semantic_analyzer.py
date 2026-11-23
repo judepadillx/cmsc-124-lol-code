@@ -53,12 +53,23 @@ class SemanticAnalyzer:
 
     def analyze(self, program: Program) -> None:
         """Analyze a LOLCODE program for semantic errors."""
+
+        # Register all top-level function definitions first
+        for statement in program.statements:
+            if isinstance(statement, FunctionDefinition):
+                try:
+                    self.functions.declare(statement)
+                except DuplicateFunctionError as error:
+                    raise SemanticError(statement.line_num, error.message)
+
+        # Check variable declarations
         for declaration in program.declarations:
             if declaration.initial_value is not None:            
                 self.check_expression(declaration.initial_value, self.functions)
             
             self.declare_variable(declaration)
 
+        # Validate all statements after function registration
         for statement in program.statements:
             self.check_statement(statement, self.functions)
 
@@ -70,6 +81,9 @@ class SemanticAnalyzer:
         self.variables.add(declaration.name)
 
     def check_variable_exists(self, variable_name: str, line_num: int) -> None:
+        if variable_name == "IT":
+            return
+    
         if variable_name not in self.variables:
             error = UndeclaredVariableError(variable_name)
             raise SemanticError(line_num, error.message)
@@ -136,15 +150,20 @@ class SemanticAnalyzer:
             self.check_variable_exists(operand.value, operand.line_num)
 
     def check_switch(self, statement: Switch, current_registry: FunctionRegistry) -> None:
-        for case in statement.cases:
-            self.check_expression(case.value, current_registry)
+        self.control_structure_depth += 1
 
-            for nested_statement in case.statements:
-                self.check_statement(nested_statement, current_registry)
+        try:
+            for case in statement.cases:
+                self.check_expression(case.value, current_registry)
 
-        if statement.default is not None:
-            for nested_statement in statement.default:
-                self.check_statement(nested_statement, current_registry)
+                for nested_statement in case.statements:
+                    self.check_statement(nested_statement, current_registry)
+
+            if statement.default is not None:
+                for nested_statement in statement.default:
+                    self.check_statement(nested_statement, current_registry)
+        finally:
+            self.control_structure_depth -= 1
 
     def check_visible(self, statement: Visible, current_registry: FunctionRegistry) -> None:
         for operand in statement.operands:
@@ -175,10 +194,16 @@ class SemanticAnalyzer:
             self.check_statement(nested_statement, current_registry)
 
     def check_loop(self, statement: Loop, current_registry: FunctionRegistry) -> None:
-        self.check_expression(statement.condition, current_registry)
+        if statement.condition is not None:
+            self.check_expression(statement.condition, current_registry)
 
-        for nested_statement in statement.statements:
-            self.check_statement(nested_statement, current_registry)
+        self.control_structure_depth += 1
+
+        try:
+            for nested_statement in statement.statements:
+                self.check_statement(nested_statement, current_registry)
+        finally:
+            self.control_structure_depth -= 1
 
     def check_function_definition(self, statement: FunctionDefinition, current_registry: FunctionRegistry) -> None:
         """Check the semantic validity of a function definition."""
@@ -192,28 +217,44 @@ class SemanticAnalyzer:
                 raise SemanticError(statement.line_num, error.message)
 
             parameters.add(parameter)
-        
-        try:
-            function_info = current_registry.declare(statement)
-        except DuplicateFunctionError as error:
-            raise SemanticError(statement.line_num, error.message)
+
+        # Retrieve the function if it was already registered.
+        function_info = current_registry.get(statement.name)
+
+        # Register it if it has not been registered yet.
+        if function_info is None:
+            try:
+                function_info = current_registry.declare(statement)
+            except DuplicateFunctionError as error:
+                raise SemanticError(statement.line_num, error.message)
         
         nested_registry = function_info.nested_registry
+
+        # Register all nested functions before validating the function body.
+        for nested_statement in statement.statements:
+            if isinstance(nested_statement, FunctionDefinition):
+                try:
+                    nested_registry.declare(nested_statement)
+                except DuplicateFunctionError as error:
+                    raise SemanticError(nested_statement.line_num, error.message)
         
         # Save the current scope
         previous_scope_variables: set[str] = self.variables
+        previous_inside_function = self.inside_function
 
         try:
             # Replace scope with function parameters
             self.variables = parameters
+            self.inside_function = True
 
-            # Check function statements
+            # Validate function statements
             for nested_statement in statement.statements:
                 self.check_statement(nested_statement, nested_registry)
 
         finally:
             # Restore the original scope
             self.variables = previous_scope_variables
+            self.inside_function = previous_inside_function
 
     def check_function_call(self, expression: FunctionCall, current_registry: FunctionRegistry) -> None:
         function_name = expression.name
