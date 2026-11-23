@@ -638,20 +638,21 @@ class Interpreter:
         try:
             while True:
 
-                # Evaluate the loop condition
-                condition = self.evaluate(statement.condition)
-                condition = self.cast_to_troof(
-                    condition,
-                    statement.condition.line_num
-                )
+                # Evaluate the loop condition only if one is specified
+                if statement.condition is not None:
+                    condition = self.evaluate(statement.condition)
+                    condition = self.cast_to_troof(
+                        condition,
+                        statement.condition.line_num
+                    )
 
-                # TIL stops the loop when the condition becomes WIN
-                if statement.condition_type == TokenType.TIL and condition:
-                    break
+                    # TIL stops the loop when the condition becomes WIN
+                    if statement.condition_type == TokenType.TIL and condition:
+                        break
 
-                # WILE stops the loop when the condition becomes FAIL
-                elif statement.condition_type == TokenType.WILE and not condition:
-                    break
+                    # WILE stops the loop when the condition becomes FAIL
+                    elif statement.condition_type == TokenType.WILE and not condition:
+                        break
 
                 # Execute the statements inside the loop
                 for nested_statement in statement.statements:

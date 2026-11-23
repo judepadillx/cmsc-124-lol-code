@@ -164,15 +164,16 @@ class Loop(Statement):
         name: Identifier used to match IM IN YR with IM OUTTA YR.
         operation: Counter operation, either TokenType.UPPIN or TokenType.NERFIN.
         variable: Name of the variable used as the loop counter.
-        condition_type: Loop condition keyword, either TokenType.TIL or TokenType.WILE.
-        condition: Expression evaluated to determine when the loop continues or stops.
+        condition_type: TIL, WILE, or None if no condition is specified.
+        condition: Expression evaluated to determine when the loop stops,
+            or None if no condition is specified.
         statements: Statements executed inside the loop body.
     """
     name: str
     operation: TokenType
     variable: str
-    condition_type: TokenType
-    condition: Expression
+    condition_type: Optional[TokenType]
+    condition: Optional[Expression]
     statements: list[Statement]
 
 

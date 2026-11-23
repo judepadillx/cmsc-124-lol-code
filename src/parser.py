@@ -411,14 +411,13 @@ class Parser:
         variable = self.expect(TokenType.VARIABLE_IDENTIFIER)
 
         current_token = self.peek()
-        if current_token is None:
-            self.expect(TokenType.TIL)
 
-        if current_token.type not in {TokenType.TIL, TokenType.WILE}:
-            raise ParserError(current_token.line_num, "TIL or WILE", current_token.type)
-
-        condition_type = self.advance()  # Consume TIL or WILE
-        condition = self.parse_expression()
+        if current_token is not None and current_token.type in {TokenType.TIL, TokenType.WILE}:
+            condition_type = self.advance().type
+            condition = self.parse_expression()
+        else:
+            condition_type = None
+            condition = None
 
         self.expect(TokenType.NEWLINE)
 
@@ -439,7 +438,7 @@ class Parser:
             loop_name.lexeme,
             operation.type,
             variable.lexeme,
-            condition_type.type,
+            condition_type,
             condition,
             statements,
         )

@@ -175,10 +175,16 @@ class SemanticAnalyzer:
             self.check_statement(nested_statement, current_registry)
 
     def check_loop(self, statement: Loop, current_registry: FunctionRegistry) -> None:
-        self.check_expression(statement.condition, current_registry)
+        if statement.condition is not None:
+            self.check_expression(statement.condition, current_registry)
 
-        for nested_statement in statement.statements:
-            self.check_statement(nested_statement, current_registry)
+        self.control_structure_depth += 1
+
+        try:
+            for nested_statement in statement.statements:
+                self.check_statement(nested_statement, current_registry)
+        finally:
+            self.control_structure_depth -= 1
 
     def check_function_definition(self, statement: FunctionDefinition, current_registry: FunctionRegistry) -> None:
         """Check the semantic validity of a function definition."""
