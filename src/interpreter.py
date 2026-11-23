@@ -268,6 +268,9 @@ class Interpreter:
         # Check if the expression is an operand (literal or variable).
         if isinstance(expression, Operand):
             if expression.kind == TokenType.VARIABLE_IDENTIFIER:    # Operand refers to existing var
+                if expression.value == "IT":
+                    return self.environment.it
+                
                 return self.environment.lookup(expression.value)
             
             elif expression.kind == TokenType.NUMBR_LITERAL:        # Operand is a whole number

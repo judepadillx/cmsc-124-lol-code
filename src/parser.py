@@ -115,10 +115,18 @@ class Parser:
     def parse_program(self):
         """Parse the entire program and return a Program node."""
 
-        # Comment-only lines may come before HAI (they leave NEWLINE tokens behind)
         self.skip_newlines()
 
-        # HAI must be the first token
+        # Parse function definitions before HAI
+        external_functions = []
+
+        while self.peek() is not None and self.peek().type == TokenType.HOW_IZ_I:
+            external_functions.append(self.parse_function_definition())
+            self.skip_newlines()
+
+        self.skip_newlines()
+
+        # HAI marks the beginning of the main program
         hai_token = self.expect(TokenType.HAI)
         self.expect(TokenType.NEWLINE)
 
@@ -152,9 +160,12 @@ class Parser:
 
         self.expect(TokenType.KTHXBYE)
 
-        # Allow the program to end immediately after KTHXBYE. If a newline exists, consume it.
-        if self.peek() is not None and self.peek().type == TokenType.NEWLINE:
-            self.advance()
+        self.skip_newlines()
+
+        # Parse function definitions after KTHXBYE
+        while self.peek() is not None and self.peek().type == TokenType.HOW_IZ_I:
+            external_functions.append(self.parse_function_definition())
+            self.skip_newlines()
 
         self.skip_newlines()
 
@@ -163,6 +174,9 @@ class Parser:
             current_token = self.peek()
             raise ParserError(current_token.line_num, "End of Code", current_token.type)
 
+        # Register external functions before executing main statements
+        statements = external_functions + statements
+        
         return Program(hai_token.line_num, declarations, statements)
 
     def parse_variable_declaration(self):
@@ -520,7 +534,11 @@ class Parser:
         })
 
         self.expect(TokenType.IF_U_SAY_SO)
-        self.expect(TokenType.NEWLINE)
+
+        # Require a newline if another token follows.
+        # EOF immediately after IF U SAY SO is allowed.
+        if self.peek() is not None:
+            self.expect(TokenType.NEWLINE)
 
         self.block_stack.pop()
 
