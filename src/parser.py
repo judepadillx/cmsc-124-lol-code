@@ -382,7 +382,8 @@ class Parser:
                 TokenType.NUMBR_LITERAL,
                 TokenType.NUMBAR_LITERAL,
                 TokenType.YARN_LITERAL,
-                TokenType.TROOF_LITERAL
+                TokenType.TROOF_LITERAL,
+                TokenType.VARIABLE_IDENTIFIER,
             }:
                 line_num = case_value.line_num if case_value else omg_token.line_num
                 found = case_value.type if case_value else None

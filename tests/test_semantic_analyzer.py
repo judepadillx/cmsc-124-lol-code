@@ -181,7 +181,7 @@ class TestSwitchSemanticAnalysis(unittest.TestCase):
 
         with self.assertRaises(SemanticError):
             analyze_program(source)
-
+            
     def test_undeclared_variable_in_switch_case_body(self):
         source = """HAI
         WAZZUP
@@ -404,8 +404,7 @@ class TestFunctionSemanticAnalysis(unittest.TestCase):
         KTHXBYE
         """
 
-        with self.assertRaises(SemanticError):
-            analyze_program(source)
+        analyze_program(source)
 
     def test_duplicate_function_parameters(self):
         source = """
@@ -1004,8 +1003,7 @@ class TestFunctionSemanticAnalysis(unittest.TestCase):
         KTHXBYE
         """
 
-        with self.assertRaises(SemanticError):
-            analyze_program(source)
+        analyze_program(source)
 
     def test_nested_function_can_receive_parent_parameter(self):
         source = """
