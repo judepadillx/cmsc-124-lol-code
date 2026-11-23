@@ -288,8 +288,13 @@ class LOLCODEGUI:
         variables = self.interpreter.environment.get_variables()
 
         for name, value in variables.items():
-            display_value = "NOOB" if value is None else value
-
+            if value is None:
+                display_value = "NOOB"
+            elif isinstance(value, bool):
+                display_value = "WIN" if value else "FAIL"
+            else:
+                display_value = value
+                
             self.symbol_table.insert(
                 "",
                 tk.END,
