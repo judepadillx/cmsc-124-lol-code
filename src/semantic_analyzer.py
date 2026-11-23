@@ -136,15 +136,20 @@ class SemanticAnalyzer:
             self.check_variable_exists(operand.value, operand.line_num)
 
     def check_switch(self, statement: Switch, current_registry: FunctionRegistry) -> None:
-        for case in statement.cases:
-            self.check_expression(case.value, current_registry)
+        self.control_structure_depth += 1
 
-            for nested_statement in case.statements:
-                self.check_statement(nested_statement, current_registry)
+        try:
+            for case in statement.cases:
+                self.check_expression(case.value, current_registry)
 
-        if statement.default is not None:
-            for nested_statement in statement.default:
-                self.check_statement(nested_statement, current_registry)
+                for nested_statement in case.statements:
+                    self.check_statement(nested_statement, current_registry)
+
+            if statement.default is not None:
+                for nested_statement in statement.default:
+                    self.check_statement(nested_statement, current_registry)
+        finally:
+            self.control_structure_depth -= 1
 
     def check_visible(self, statement: Visible, current_registry: FunctionRegistry) -> None:
         for operand in statement.operands:

@@ -362,7 +362,21 @@ class Parser:
         while self.peek() is not None and self.peek().type == TokenType.OMG:
             omg_token = self.advance()  # Consume OMG
 
-            case_value = self.parse_expression()
+            case_value = self.peek()
+
+            if case_value is None or case_value.type not in {
+                TokenType.NUMBR_LITERAL,
+                TokenType.NUMBAR_LITERAL,
+                TokenType.YARN_LITERAL,
+                TokenType.TROOF_LITERAL
+            }:
+                line_num = case_value.line_num if case_value else omg_token.line_num
+                found = case_value.type if case_value else None
+                raise ParserError(line_num, "literal value for OMG case", found)
+
+            case_value = self.advance()
+            case_value = Operand(case_value.line_num, case_value.type, case_value.lexeme)
+
             self.expect(TokenType.NEWLINE)
 
             statements = self.parse_statements_until({TokenType.OMG, TokenType.OMGWTF, TokenType.OIC})
