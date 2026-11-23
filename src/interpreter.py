@@ -747,6 +747,7 @@ class Interpreter:
         """
         try:
             value = self.read()
+            self.write(value)
             self.environment.assign(gimmeh.variable, value)
             self._notify_update()
         except UndeclaredVariableError as e:
