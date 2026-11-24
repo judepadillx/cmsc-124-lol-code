@@ -22,6 +22,8 @@ from src.parse_tree import ParseTreeParser
 from src.ast_nodes import Operand
 from src.interpreter import Interpreter
 from src.values import get_data_type
+from src.tokens import TokenType
+
 
 class LOLCODEGUI:
     def __init__(self, root):
@@ -423,10 +425,10 @@ class LOLCODEGUI:
 
         # Syntax highlighting colors
         self.editor.tag_configure(
-            "keyword",
-            foreground=self.colors["purple"],
-            font=("Consolas", 12, "bold")
-        )
+    "keyword",
+    foreground=self.colors["purple"],
+    font=("Consolas", 12, "bold")
+)
 
         self.editor.tag_configure(
             "string",
@@ -445,85 +447,144 @@ class LOLCODEGUI:
         )
 
         self.editor.tag_configure(
-            "comment",
-            foreground=self.colors["muted"],
-            font=("Consolas", 12, "italic")
+            "identifier",
+            foreground=self.colors["text"]
         )
 
     def highlight_syntax(self, event=None):
-
         code = self.editor.get("1.0", "end-1c")
 
-        # Remove previous highlighting
-        for tag in ("keyword", "string", "literal", "number", "comment"):
+        # Clear previous highlighting
+        tags = (
+            "keyword",
+            "string",
+            "literal",
+            "number",
+            "comment",
+            "identifier",
+        )
+
+        for tag in tags:
             self.editor.tag_remove(tag, "1.0", tk.END)
 
-        # LOLCODE keywords
-        keywords = [
-            "HAI", "KTHXBYE",
-            "WAZZUP", "BUHBYE",
-            "I", "HAS", "A", "ITZ", "R",
-            "VISIBLE", "GIMMEH",
-            "O", "RLY", "YA", "NO", "WAI",
-            "MEBBE", "OIC",
-            "WTF", "OMG", "OMGWTF",
-            "GTFO", "IM", "IN", "YR",
-            "TIL", "WILE", "UPPIN", "NERFIN",
-            "CAN", "HAS", "FOUND",
-            "HOW", "IZ", "MKAY",
-            "AN", "BOTH", "SAEM", "DIFFRINT",
-            "BIGGR", "SMALLR",
-            "SUM", "OF", "DIFF",
-            "PRODUKT", "QUOSHUNT", "MOD",
-            "MAEK", "IS", "NOW",
-            "NOT", "EITHER", "WON",
-            "ALL", "ANY"
-        ]
+        try:
+            tokens = tokenize(code)
+        except LexerError:
+            # Still highlight valid tokens before an incomplete or invalid section.
+            # The lexer raises on the first invalid section, so avoid partial
+            # highlighting based on an incomplete token list.
+            return
 
-        keyword_pattern = r"\b(" + "|".join(keywords) + r")\b"
+        keyword_types = {
+            TokenType.HAI,
+            TokenType.KTHXBYE,
+            TokenType.WAZZUP,
+            TokenType.BUHBYE,
+            TokenType.I_HAS_A,
+            TokenType.ITZ,
+            TokenType.R,
+            TokenType.SUM_OF,
+            TokenType.DIFF_OF,
+            TokenType.PRODUKT_OF,
+            TokenType.QUOSHUNT_OF,
+            TokenType.MOD_OF,
+            TokenType.BIGGR_OF,
+            TokenType.SMALLR_OF,
+            TokenType.BOTH_OF,
+            TokenType.EITHER_OF,
+            TokenType.WON_OF,
+            TokenType.NOT,
+            TokenType.ANY_OF,
+            TokenType.ALL_OF,
+            TokenType.BOTH_SAEM,
+            TokenType.DIFFRINT,
+            TokenType.SMOOSH,
+            TokenType.MAEK,
+            TokenType.A,
+            TokenType.IS_NOW_A,
+            TokenType.VISIBLE,
+            TokenType.GIMMEH,
+            TokenType.O_RLY,
+            TokenType.YA_RLY,
+            TokenType.MEBBE,
+            TokenType.NO_WAI,
+            TokenType.OIC,
+            TokenType.WTF,
+            TokenType.OMG,
+            TokenType.OMGWTF,
+            TokenType.IM_IN_YR,
+            TokenType.UPPIN,
+            TokenType.NERFIN,
+            TokenType.YR,
+            TokenType.TIL,
+            TokenType.WILE,
+            TokenType.IM_OUTTA_YR,
+            TokenType.HOW_IZ_I,
+            TokenType.IF_U_SAY_SO,
+            TokenType.GTFO,
+            TokenType.FOUND_YR,
+            TokenType.I_IZ,
+            TokenType.MKAY,
+            TokenType.AN,
+            TokenType.PLUS,
+        }
 
-        # Highlight keywords
-        for match in re.finditer(keyword_pattern, code, re.IGNORECASE):
-            start = f"1.0 + {match.start()} chars"
-            end = f"1.0 + {match.end()} chars"
-            self.editor.tag_add("keyword", start, end)
+        literal_types = {
+            TokenType.TROOF_LITERAL,
+            TokenType.TYPE_LITERAL,
+        }
 
-        # Highlight numbers
-        for match in re.finditer(r"\b\d+(?:\.\d+)?\b", code):
-            start = f"1.0 + {match.start()} chars"
-            end = f"1.0 + {match.end()} chars"
-            self.editor.tag_add("number", start, end)
+        # Locate tokens in their original source order.
+        search_pos = 0
 
-        # Highlight special literals
-        literals = ["WIN", "FAIL", "NOOB"]
+        for token in tokens:
+            if token.type == TokenType.NEWLINE:
+                search_pos = code.find("\n", search_pos)
+                if search_pos == -1:
+                    break
+                search_pos += 1
+                continue
 
-        literal_pattern = r"\b(" + "|".join(literals) + r")\b"
+            lexeme = token.lexeme.replace("\\\n", "\n")
 
-        for match in re.finditer(literal_pattern, code, re.IGNORECASE):
-            start = f"1.0 + {match.start()} chars"
-            end = f"1.0 + {match.end()} chars"
-            self.editor.tag_add("literal", start, end)
+            start = code.find(lexeme, search_pos)
 
-        # Highlight strings
-        for match in re.finditer(r'"(?:\\.|[^"\\])*"', code):
-            start = f"1.0 + {match.start()} chars"
-            end = f"1.0 + {match.end()} chars"
-            self.editor.tag_add("string", start, end)
+            if start == -1:
+                continue
 
-        # Highlight single-line comments
-        for match in re.finditer(r"\bBTW.*", code):
-            start = f"1.0 + {match.start()} chars"
-            end = f"1.0 + {match.end()} chars"
-            self.editor.tag_add("comment", start, end)
+            end = start + len(lexeme)
+            start_index = f"1.0 + {start} chars"
+            end_index = f"1.0 + {end} chars"
 
-        # Highlight multiline comments
-        for match in re.finditer(
-            r"(?ims)^\s*OBTW\b.*?^\s*TLDR\b",
-            code
-        ):
-            start = f"1.0 + {match.start()} chars"
-            end = f"1.0 + {match.end()} chars"
-            self.editor.tag_add("comment", start, end)
+            if token.type in keyword_types:
+                tag = "keyword"
+
+            elif token.type == TokenType.YARN_LITERAL:
+                tag = "string"
+
+            elif token.type in literal_types:
+                tag = "literal"
+
+            elif token.type in {
+                TokenType.NUMBR_LITERAL,
+                TokenType.NUMBAR_LITERAL,
+            }:
+                tag = "number"
+
+            elif token.type in {
+                TokenType.VARIABLE_IDENTIFIER,
+                TokenType.FUNCTION_IDENTIFIER,
+                TokenType.LOOP_IDENTIFIER,
+            }:
+                tag = "identifier"
+
+            else:
+                tag = None
+
+            if tag:
+                self.editor.tag_add(tag, start_index, end_index)
+
+            search_pos = end
 
     def update_line_numbers(self, event=None):
         """Rewrite the line number column to match the editor's line count."""
