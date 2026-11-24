@@ -111,6 +111,8 @@ class LOLCODEGUI:
         self.editor.bind("<KeyRelease>", self.highlight_syntax, add="+")
         self.editor.bind("<Button-3>", self.right_click)
         self.update_line_numbers()
+        self.editor.bind("<<Paste>>", self.highlight_syntax, add="+")
+        self.editor.bind("<<Cut>>", self.highlight_syntax, add="+")
 
         # Editor Action Buttons
         run_bar = ttk.Frame(editor_container)
@@ -200,9 +202,19 @@ class LOLCODEGUI:
     def right_click(self, event):
         menu = tk.Menu(self.root, tearoff=0)
 
-        menu.add_command(label="Cut", command=lambda: self.editor.event_generate("<<Cut>>"))
+        menu.add_command(
+            label="Cut",
+            command=lambda: (
+                self.editor.event_generate("<<Cut>>"),
+                self.root.after_idle(self.highlight_syntax)
+        ))
         menu.add_command(label="Copy", command=lambda: self.editor.event_generate("<<Copy>>"))
-        menu.add_command(label="Paste", command=lambda: self.editor.event_generate("<<Paste>>"))
+        menu.add_command(
+            label="Paste",
+            command=lambda: (
+                self.editor.event_generate("<<Paste>>"),
+                self.root.after_idle(self.highlight_syntax)
+        ))
         menu.add_separator()
         menu.add_command(label="Select All", command=lambda: self.editor.tag_add("sel", "1.0", tk.END))
 
