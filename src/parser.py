@@ -252,6 +252,18 @@ class Parser:
         elif current_token.type == TokenType.FOUND_YR:
             return self.parse_return_statement()
 
+        elif current_token.type in {
+            TokenType.YA_RLY,
+            TokenType.MEBBE,
+            TokenType.NO_WAI,
+            TokenType.OIC,
+        }:
+            raise ParserError(
+                current_token.line_num,
+                "a valid control-flow block",
+                current_token.type,
+            )
+
         # Standalone expressions
         else:
             expression = self.parse_expression()

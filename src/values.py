@@ -55,7 +55,7 @@ def cast_to_yarn(value: Value, line_num: int = 0, allow_noob: bool = False) -> s
         raise LolRuntimeError(line_num, "Cannot implicitly convert NOOB to YARN.")
 
     elif isinstance(value, bool):
-        return "WIN" if value else "FAIL"
+        return "1" if value else "0"
 
     elif isinstance(value, float):
         if not math.isfinite(value):

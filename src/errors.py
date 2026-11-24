@@ -4,27 +4,27 @@ class UnsupportedFileError(Exception):
 
 class LexerError(Exception):
     def __init__(self, line_num, message):
-        super().__init__(f"Error at Line {line_num}: {message}")
+        super().__init__(f"Me fownd oopsies at Layn {line_num} (>.<): {message}")
         self.line_num = line_num
         self.message = message
     pass
 
 class ParserError(Exception):
     def __init__(self, line_num, expected_token_type, found_token_type):
-        super().__init__(f"Error at Line {line_num}: Expected '{getattr(expected_token_type, 'name', expected_token_type)}' but found '{getattr(found_token_type, 'name', found_token_type)}'.")
+        super().__init__(f"Me fownd oopsies at Layn {line_num} (>.<): Expected '{getattr(expected_token_type, 'name', expected_token_type)}' but found '{getattr(found_token_type, 'name', found_token_type)}'.")
         self.line_num = line_num
         self.expected = expected_token_type
         self.found = found_token_type
 
 class SemanticError(Exception):
     def __init__(self, line_num, message):
-        super().__init__(f"Error at Line {line_num}: {message}")
+        super().__init__(f"Me fownd oopsies at Layn {line_num} (>.<): {message}")
         self.line_num = line_num
         self.message = message
 
 class LolRuntimeError(Exception):
     def __init__(self, line_num, message):
-        super().__init__(f"Error at Line {line_num}: {message}")
+        super().__init__(f"Me fownd oopsies at Layn {line_num} (>.<): {message}")
         self.line_num = line_num
         self.message = message
 

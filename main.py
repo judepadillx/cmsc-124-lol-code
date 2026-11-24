@@ -3,7 +3,9 @@ GUI Main File
 Utilizes tkinter to create GUI"""
 
 # Imports
+import re
 import tkinter as tk
+import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 
@@ -20,6 +22,8 @@ from src.parse_tree import ParseTreeParser
 from src.ast_nodes import Operand
 from src.interpreter import Interpreter
 from src.values import get_data_type
+from src.tokens import TokenType
+
 
 class LOLCODEGUI:
     def __init__(self, root):
@@ -30,6 +34,8 @@ class LOLCODEGUI:
         self.current_path = None
 
         self.build_layout()
+        self.apply_theme()
+        self.highlight_syntax()
 
     def build_layout(self):
         # Main Container
@@ -102,13 +108,17 @@ class LOLCODEGUI:
         editor_frame.columnconfigure(1, weight=1)
 
         self.editor.bind("<KeyRelease>", self.update_line_numbers)
+        self.editor.bind("<KeyRelease>", self.highlight_syntax, add="+")
+        self.editor.bind("<Button-3>", self.right_click)
         self.update_line_numbers()
+        self.editor.bind("<<Paste>>", self.highlight_syntax, add="+")
+        self.editor.bind("<<Cut>>", self.highlight_syntax, add="+")
 
         # Editor Action Buttons
         run_bar = ttk.Frame(editor_container)
         run_bar.grid(row=1, column=0, sticky="ew", pady=(6, 0))
 
-        ttk.Button(run_bar, text="Run / Tokenize", command=self.run_lexer).pack(side=tk.LEFT)
+        ttk.Button(run_bar, text="Run / Tokenize", command=self.run_lexer, style="Accent.TButton").pack(side=tk.LEFT)
         ttk.Button(run_bar, text="Show Parse Tree", command=self.show_parse_tree).pack(side=tk.LEFT, padx=(8, 0))
         ttk.Button(run_bar, text="Clear Console", command=self.clear_console).pack(side=tk.LEFT, padx=(8, 0))
 
@@ -180,6 +190,7 @@ class LOLCODEGUI:
 
         self.input_var = tk.StringVar()
         self.input_entry = ttk.Entry(input_frame, textvariable=self.input_var)
+        self.input_entry.bind("<Return>", lambda event: self.submit_input())
         self.input_entry.grid(row=0, column=1, sticky="ew")
 
         self.input_done = tk.BooleanVar(value=False)
@@ -187,6 +198,406 @@ class LOLCODEGUI:
         ttk.Button(input_frame, text="Submit", command=self.submit_input).grid(
             row=0, column=2, padx=(6, 0)
         )
+
+    def right_click(self, event):
+        menu = tk.Menu(self.root, tearoff=0)
+
+        menu.add_command(
+            label="Cut",
+            command=lambda: (
+                self.editor.event_generate("<<Cut>>"),
+                self.root.after_idle(self.highlight_syntax)
+        ))
+        menu.add_command(label="Copy", command=lambda: self.editor.event_generate("<<Copy>>"))
+        menu.add_command(
+            label="Paste",
+            command=lambda: (
+                self.editor.event_generate("<<Paste>>"),
+                self.root.after_idle(self.highlight_syntax),
+                self.root.after_idle(self.update_line_numbers)
+        ))
+        menu.add_separator()
+        menu.add_command(label="Select All", command=lambda: self.editor.tag_add("sel", "1.0", tk.END))
+
+        menu.tk_popup(event.x_root, event.y_root)
+
+    def apply_theme(self):
+        # Retro Theme
+
+        # Color palette
+        self.colors = {
+            "background": "#151525",
+            "panel": "#22213A",
+            "editor": "#10101C",
+            "line_numbers": "#19192B",
+            "mint": "#70F5C4",
+            "purple": "#A78BFA",
+            "orange": "#FFB86B",
+            "text": "#E6E6F0",
+            "muted": "#85859E",
+            "border": "#454263",
+            "selection": "#454263",
+        }
+
+        # Use a pixel font/Consolas
+        available_fonts = tkfont.families(self.root)
+
+        if "Press Start 2P" in available_fonts:
+            heading_font = "Press Start 2P"
+        else:
+            heading_font = "Consolas"
+
+        # Configure ttk styles
+        style = ttk.Style(self.root)
+        style.theme_use("clam")
+
+        style.configure(
+            ".",
+            background=self.colors["background"],
+            foreground=self.colors["text"],
+            font=("Consolas", 10)
+        )
+
+        style.configure(
+            "TFrame",
+            background=self.colors["background"]
+        )
+
+        style.configure(
+            "TLabelframe",
+            background=self.colors["panel"],
+            bordercolor=self.colors["border"],
+            relief="solid",
+            borderwidth=1
+        )
+
+        style.configure(
+            "TLabelframe.Label",
+            background=self.colors["panel"],
+            foreground=self.colors["mint"],
+            font=(heading_font, 9, "bold")
+        )
+
+        style.configure(
+            "TLabel",
+            background=self.colors["background"],
+            foreground=self.colors["text"],
+            font=("Consolas", 10)
+        )
+
+        style.configure(
+            "TButton",
+            background=self.colors["panel"],
+            foreground=self.colors["mint"],
+            bordercolor=self.colors["mint"],
+            lightcolor=self.colors["mint"],
+            darkcolor=self.colors["panel"],
+            font=(heading_font, 8, "bold"),
+            padding=(10, 7),
+            relief="raised"
+        )
+
+        style.map(
+            "TButton",
+            background=[
+                ("active", self.colors["mint"]),
+                ("pressed", self.colors["purple"])
+            ],
+            foreground=[
+                ("active", self.colors["background"]),
+                ("pressed", self.colors["background"])
+            ]
+        )
+
+        # Special style for the main Run button
+        style.configure(
+            "Accent.TButton",
+            background=self.colors["mint"],
+            foreground=self.colors["background"],
+            bordercolor=self.colors["mint"],
+            font=(heading_font, 8, "bold"),
+            padding=(10, 7)
+        )
+
+        style.map(
+            "Accent.TButton",
+            background=[
+                ("active", self.colors["orange"]),
+                ("pressed", self.colors["purple"])
+            ]
+        )
+
+        # Input fields
+        style.configure(
+            "TEntry",
+            fieldbackground=self.colors["editor"],
+            foreground=self.colors["mint"],
+            insertcolor=self.colors["mint"],
+            bordercolor=self.colors["border"],
+            padding=6
+        )
+
+        # Tables
+        style.configure(
+            "Treeview",
+            background=self.colors["editor"],
+            fieldbackground=self.colors["editor"],
+            foreground=self.colors["text"],
+            rowheight=27,
+            font=("Consolas", 10),
+            bordercolor=self.colors["border"],
+            relief="flat"
+        )
+
+        style.configure(
+            "Treeview.Heading",
+            background=self.colors["panel"],
+            foreground=self.colors["mint"],
+            font=(heading_font, 8, "bold"),
+            relief="flat",
+            padding=7
+        )
+
+        style.map(
+            "Treeview",
+            background=[("selected", self.colors["selection"])],
+            foreground=[("selected", self.colors["mint"])]
+        )
+
+        style.map(
+            "Treeview.Heading",
+            background=[("active", self.colors["border"])]
+        )
+
+        # Scrollbars
+        style.configure(
+            "Vertical.TScrollbar",
+            background=self.colors["panel"],
+            troughcolor=self.colors["editor"],
+            bordercolor=self.colors["border"],
+            arrowcolor=self.colors["mint"]
+        )
+
+        style.configure(
+            "Horizontal.TScrollbar",
+            background=self.colors["panel"],
+            troughcolor=self.colors["editor"],
+            bordercolor=self.colors["border"],
+            arrowcolor=self.colors["mint"]
+        )
+
+        # Main window
+        self.root.configure(bg=self.colors["background"])
+
+        # Code editor
+        self.editor.configure(
+            background=self.colors["editor"],
+            foreground=self.colors["text"],
+            insertbackground=self.colors["mint"],
+            selectbackground=self.colors["selection"],
+            selectforeground=self.colors["mint"],
+            font=("Consolas", 12),
+            padx=8,
+            pady=8,
+            borderwidth=0,
+            highlightthickness=1,
+            highlightbackground=self.colors["border"],
+            highlightcolor=self.colors["mint"]
+        )
+
+        # Line numbers
+        self.line_numbers.configure(
+            background=self.colors["line_numbers"],
+            foreground=self.colors["muted"],
+            font=("Consolas", 12),
+            padx=8,
+            pady=8,
+            borderwidth=0
+        )
+
+        # Console
+        self.console.configure(
+            background=self.colors["editor"],
+            foreground=self.colors["mint"],
+            insertbackground=self.colors["mint"],
+            selectbackground=self.colors["selection"],
+            font=("Consolas", 11),
+            padx=8,
+            pady=8,
+            borderwidth=0,
+            highlightthickness=1,
+            highlightbackground=self.colors["border"],
+            highlightcolor=self.colors["purple"]
+        )
+
+        # File label
+        self.file_label.configure(
+            foreground=self.colors["orange"],
+            font=("Consolas", 10, "bold")
+        )
+
+        # Syntax highlighting colors
+        self.editor.tag_configure(
+    "keyword",
+    foreground=self.colors["purple"],
+    font=("Consolas", 12, "bold")
+)
+
+        self.editor.tag_configure(
+            "string",
+            foreground=self.colors["orange"]
+        )
+
+        self.editor.tag_configure(
+            "literal",
+            foreground=self.colors["mint"],
+            font=("Consolas", 12, "bold")
+        )
+
+        self.editor.tag_configure(
+            "number",
+            foreground="#80C7FF"
+        )
+
+        self.editor.tag_configure(
+            "identifier",
+            foreground=self.colors["text"]
+        )
+
+    def highlight_syntax(self, event=None):
+        code = self.editor.get("1.0", "end-1c")
+
+        # Clear previous highlighting
+        tags = (
+            "keyword",
+            "string",
+            "literal",
+            "number",
+            "comment",
+            "identifier",
+        )
+
+        for tag in tags:
+            self.editor.tag_remove(tag, "1.0", tk.END)
+
+        try:
+            tokens = tokenize(code)
+        except LexerError:
+            # Still highlight valid tokens before an incomplete or invalid section.
+            # The lexer raises on the first invalid section, so avoid partial
+            # highlighting based on an incomplete token list.
+            return
+
+        keyword_types = {
+            TokenType.HAI,
+            TokenType.KTHXBYE,
+            TokenType.WAZZUP,
+            TokenType.BUHBYE,
+            TokenType.I_HAS_A,
+            TokenType.ITZ,
+            TokenType.R,
+            TokenType.SUM_OF,
+            TokenType.DIFF_OF,
+            TokenType.PRODUKT_OF,
+            TokenType.QUOSHUNT_OF,
+            TokenType.MOD_OF,
+            TokenType.BIGGR_OF,
+            TokenType.SMALLR_OF,
+            TokenType.BOTH_OF,
+            TokenType.EITHER_OF,
+            TokenType.WON_OF,
+            TokenType.NOT,
+            TokenType.ANY_OF,
+            TokenType.ALL_OF,
+            TokenType.BOTH_SAEM,
+            TokenType.DIFFRINT,
+            TokenType.SMOOSH,
+            TokenType.MAEK,
+            TokenType.A,
+            TokenType.IS_NOW_A,
+            TokenType.VISIBLE,
+            TokenType.GIMMEH,
+            TokenType.O_RLY,
+            TokenType.YA_RLY,
+            TokenType.MEBBE,
+            TokenType.NO_WAI,
+            TokenType.OIC,
+            TokenType.WTF,
+            TokenType.OMG,
+            TokenType.OMGWTF,
+            TokenType.IM_IN_YR,
+            TokenType.UPPIN,
+            TokenType.NERFIN,
+            TokenType.YR,
+            TokenType.TIL,
+            TokenType.WILE,
+            TokenType.IM_OUTTA_YR,
+            TokenType.HOW_IZ_I,
+            TokenType.IF_U_SAY_SO,
+            TokenType.GTFO,
+            TokenType.FOUND_YR,
+            TokenType.I_IZ,
+            TokenType.MKAY,
+            TokenType.AN,
+            TokenType.PLUS,
+        }
+
+        literal_types = {
+            TokenType.TROOF_LITERAL,
+            TokenType.TYPE_LITERAL,
+        }
+
+        # Locate tokens in their original source order.
+        search_pos = 0
+
+        for token in tokens:
+            if token.type == TokenType.NEWLINE:
+                search_pos = code.find("\n", search_pos)
+                if search_pos == -1:
+                    break
+                search_pos += 1
+                continue
+
+            lexeme = token.lexeme.replace("\\\n", "\n")
+
+            start = code.find(lexeme, search_pos)
+
+            if start == -1:
+                continue
+
+            end = start + len(lexeme)
+            start_index = f"1.0 + {start} chars"
+            end_index = f"1.0 + {end} chars"
+
+            if token.type in keyword_types:
+                tag = "keyword"
+
+            elif token.type == TokenType.YARN_LITERAL:
+                tag = "string"
+
+            elif token.type in literal_types:
+                tag = "literal"
+
+            elif token.type in {
+                TokenType.NUMBR_LITERAL,
+                TokenType.NUMBAR_LITERAL,
+            }:
+                tag = "number"
+
+            elif token.type in {
+                TokenType.VARIABLE_IDENTIFIER,
+                TokenType.FUNCTION_IDENTIFIER,
+                TokenType.LOOP_IDENTIFIER,
+            }:
+                tag = "identifier"
+
+            else:
+                tag = None
+
+            if tag:
+                self.editor.tag_add(tag, start_index, end_index)
+
+            search_pos = end
 
     def update_line_numbers(self, event=None):
         """Rewrite the line number column to match the editor's line count."""
@@ -232,6 +643,7 @@ class LOLCODEGUI:
             self.editor.delete("1.0", tk.END)
             self.editor.insert("1.0", source_code)
             self.update_line_numbers()
+            self.highlight_syntax()
             self.file_label.config(text=self.current_path.name)
 
         except (OSError, UnicodeError) as error:
@@ -265,6 +677,9 @@ class LOLCODEGUI:
         Returns:
             The text the user typed into the input box.
         """
+
+        self.input_done.set(False)
+
         self.input_entry.focus_set()
         self.root.wait_variable(self.input_done)
         
@@ -303,11 +718,25 @@ class LOLCODEGUI:
         window = tk.Toplevel(self.root)
         window.title("LOLCODE Parse Tree")
         window.geometry("820x600")
+        window.configure(bg="#151525")
 
         tree_frame = ttk.Frame(window, padding=8)
         tree_frame.pack(fill=tk.BOTH, expand=True)
 
-        tree_text = tk.Text(tree_frame, wrap="none", font=("Consolas", 11))
+        tree_text = tk.Text(
+            tree_frame,
+            wrap="none",
+            font=("Consolas", 11),
+            background="#10101C",
+            foreground="#70F5C4",
+            insertbackground="#70F5C4",
+            selectbackground="#454263",
+            padx=10,
+            pady=10,
+            borderwidth=0,
+            highlightthickness=1,
+            highlightbackground="#454263"
+        )
 
         scroll_y = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=tree_text.yview)
         scroll_x = ttk.Scrollbar(tree_frame, orient=tk.HORIZONTAL, command=tree_text.xview)
