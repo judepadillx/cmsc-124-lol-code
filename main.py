@@ -107,6 +107,7 @@ class LOLCODEGUI:
 
         self.editor.bind("<KeyRelease>", self.update_line_numbers)
         self.editor.bind("<KeyRelease>", self.highlight_syntax, add="+")
+        self.editor.bind("<Button-3>", self.right_click)
         self.update_line_numbers()
 
         # Editor Action Buttons
@@ -185,6 +186,7 @@ class LOLCODEGUI:
 
         self.input_var = tk.StringVar()
         self.input_entry = ttk.Entry(input_frame, textvariable=self.input_var)
+        self.input_entry.bind("<Return>", lambda event: self.submit_input())
         self.input_entry.grid(row=0, column=1, sticky="ew")
 
         self.input_done = tk.BooleanVar(value=False)
@@ -192,6 +194,17 @@ class LOLCODEGUI:
         ttk.Button(input_frame, text="Submit", command=self.submit_input).grid(
             row=0, column=2, padx=(6, 0)
         )
+
+    def right_click(self, event):
+        menu = tk.Menu(self.root, tearoff=0)
+
+        menu.add_command(label="Cut", command=lambda: self.editor.event_generate("<<Cut>>"))
+        menu.add_command(label="Copy", command=lambda: self.editor.event_generate("<<Copy>>"))
+        menu.add_command(label="Paste", command=lambda: self.editor.event_generate("<<Paste>>"))
+        menu.add_separator()
+        menu.add_command(label="Select All", command=lambda: self.editor.tag_add("sel", "1.0", tk.END))
+
+        menu.tk_popup(event.x_root, event.y_root)
 
     def apply_theme(self):
         # Retro Theme
@@ -590,6 +603,9 @@ class LOLCODEGUI:
         Returns:
             The text the user typed into the input box.
         """
+
+        self.input_done.set(False)
+
         self.input_entry.focus_set()
         self.root.wait_variable(self.input_done)
         

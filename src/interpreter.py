@@ -31,7 +31,7 @@ from src.ast_nodes import (
 )
 from src.semantic_analyzer import SemanticAnalyzer
 from src.tokens import TokenType
-from src.values import DataType, cast_to_number, cast_value
+from src.values import DataType, cast_to_number, cast_value, cast_to_yarn, cast_to_troof
 
 Value = int | float | str | bool | None
 
@@ -196,59 +196,59 @@ class Interpreter:
         for statement in program.statements:
             self.execute_statement(statement)
 
-    def cast_to_troof(self, value: Value, line_num: int = 0) -> bool:
-        """Convert a value to its LOLCODE TROOF equivalent.
+    # def cast_to_troof(self, value: Value, line_num: int = 0) -> bool:
+    #     """Convert a value to its LOLCODE TROOF equivalent.
 
-        NOOB, numerical zero, and empty YARN become FAIL.
-        All other values become WIN.
-        """
+    #     NOOB, numerical zero, and empty YARN become FAIL.
+    #     All other values become WIN.
+    #     """
 
-        if value is None:
-            return False
-        elif isinstance(value, bool):
-            return value
-        elif isinstance(value, (int, float)):
-            return value != 0
-        elif isinstance(value, str):
-            return value != ""
+    #     if value is None:
+    #         return False
+    #     elif isinstance(value, bool):
+    #         return value
+    #     elif isinstance(value, (int, float)):
+    #         return value != 0
+    #     elif isinstance(value, str):
+    #         return value != ""
 
-        raise LolRuntimeError(line_num, "Cannot convert value to TROOF.")
+    #     raise LolRuntimeError(line_num, "Cannot convert value to TROOF.")
 
     
-    def cast_to_yarn(self, value: Value, line_num: int = 0, allow_noob: bool = False) -> str:
-        """Convert a value to its LOLCODE YARN equivalent."""
+    # def cast_to_yarn(self, value: Value, line_num: int = 0, allow_noob: bool = False) -> str:
+    #     """Convert a value to its LOLCODE YARN equivalent."""
 
-        if value is None:
-            if allow_noob:
-                return ""
-            raise LolRuntimeError(
-                line_num,
-                "Cannot implicitly convert NOOB to YARN."
-            )
+    #     if value is None:
+    #         if allow_noob:
+    #             return ""
+    #         raise LolRuntimeError(
+    #             line_num,
+    #             "Cannot implicitly convert NOOB to YARN."
+    #         )
 
-        elif isinstance(value, bool):
-            return "WIN" if value else "FAIL"
+    #     elif isinstance(value, bool):
+    #         return "WIN" if value else "FAIL"
 
-        elif isinstance(value, float):
-            # Keep NUMBAR output finite before formatting it.
-            if not math.isfinite(value):
-                raise LolRuntimeError(line_num, "Cannot convert value to YARN.")
-            truncated_value = Decimal(str(value)).quantize(
-                Decimal("0.01"),
-                rounding=ROUND_DOWN
-            )
+    #     elif isinstance(value, float):
+    #         # Keep NUMBAR output finite before formatting it.
+    #         if not math.isfinite(value):
+    #             raise LolRuntimeError(line_num, "Cannot convert value to YARN.")
+    #         truncated_value = Decimal(str(value)).quantize(
+    #             Decimal("0.01"),
+    #             rounding=ROUND_DOWN
+    #         )
 
-            if truncated_value == 0:
-                truncated_value = Decimal("0.00")
+    #         if truncated_value == 0:
+    #             truncated_value = Decimal("0.00")
 
-            text = format(truncated_value, "f").rstrip("0").rstrip(".")
-            # NUMBAR values keep the .0 when the decimal part is zero
-            if "." not in text:
-                return text + ".0"
-            return text
+    #         text = format(truncated_value, "f").rstrip("0").rstrip(".")
+    #         # NUMBAR values keep the .0 when the decimal part is zero
+    #         if "." not in text:
+    #             return text + ".0"
+    #         return text
 
-        else:
-            return str(value)
+    #     else:
+    #         return str(value)
 
 
     def evaluate(self, expression: Expression) -> Value:
@@ -366,23 +366,23 @@ class Interpreter:
                 # NOT is unary
                 if expression.operator_type == TokenType.NOT:
                     value = self.evaluate(expression.operands[0])
-                    return not self.cast_to_troof(value)
+                    return not cast_to_troof(value)
 
                 # ALL OF checks whether all operands are True
                 elif expression.operator_type == TokenType.ALL_OF:
-                    values = [self.cast_to_troof(self.evaluate(operand))
+                    values = [cast_to_troof(self.evaluate(operand))
                               for operand in expression.operands]
                     return all(values)
 
                 # ANY OF checks whether at least one operand is True
                 elif expression.operator_type == TokenType.ANY_OF:
-                    values = [self.cast_to_troof(self.evaluate(operand))
+                    values = [cast_to_troof(self.evaluate(operand))
                               for operand in expression.operands]
                     return any(values)
 
                 # BOTH OF, EITHER OF, and WON OF are binary
-                left = self.cast_to_troof(self.evaluate(expression.operands[0]))
-                right = self.cast_to_troof(self.evaluate(expression.operands[1]))
+                left = cast_to_troof(self.evaluate(expression.operands[0]))
+                right = cast_to_troof(self.evaluate(expression.operands[1]))
 
                 if expression.operator_type == TokenType.BOTH_OF:
                     return left and right
@@ -412,7 +412,7 @@ class Interpreter:
             elif expression.operator_type == TokenType.SMOOSH:
 
                 # Evaluate each operand and implicitly convert it to YARN
-                values = [self.cast_to_yarn(self.evaluate(operand))
+                values = [cast_to_yarn(self.evaluate(operand))
                           for operand in expression.operands]
                 return "".join(values)
 
@@ -420,7 +420,7 @@ class Interpreter:
         elif isinstance(expression, Concatenation):
 
             # Evaluate each operand and implicitly convert it to YARN
-            values = [self.cast_to_yarn(self.evaluate(operand))
+            values = [cast_to_yarn(self.evaluate(operand))
                       for operand in expression.operands]
             return "".join(values)
 
@@ -430,10 +430,10 @@ class Interpreter:
 
             # Convert the value to the specified target type
             if expression.target_type == DataType.TROOF:
-                return self.cast_to_troof(value, expression.line_num)
+                return cast_to_troof(value, expression.line_num)
 
             elif expression.target_type == DataType.YARN:
-                return self.cast_to_yarn(
+                return cast_to_yarn(
                         value,
                         expression.line_num,
                         allow_noob=True
@@ -547,7 +547,7 @@ class Interpreter:
         """
 
         # Check whether IT evaluates to WIN
-        if self.cast_to_troof(self.environment.it, statement.line_num):
+        if cast_to_troof(self.environment.it, statement.line_num):
 
             # Execute the statements inside YA RLY
             for nested_statement in statement.ya_rly:
@@ -562,7 +562,7 @@ class Interpreter:
             condition = self.evaluate(branch.condition)
 
             # Check whether the condition evaluates to WIN
-            if self.cast_to_troof(condition, branch.condition.line_num):
+            if cast_to_troof(condition, branch.condition.line_num):
 
                 # Execute the statements inside the matching MEBBE.
                 for nested_statement in branch.statements:
@@ -644,7 +644,7 @@ class Interpreter:
                 # Evaluate the loop condition only if one is specified
                 if statement.condition is not None:
                     condition = self.evaluate(statement.condition)
-                    condition = self.cast_to_troof(
+                    condition = cast_to_troof(
                         condition,
                         statement.condition.line_num
                     )
@@ -704,7 +704,7 @@ class Interpreter:
         for operand in visible.operands:
             try:
                 value = self.evaluate(operand)
-                output_parts.append(self.cast_to_yarn(value))
+                output_parts.append(cast_to_yarn(value))
             except UndeclaredVariableError as e:
                 raise SemanticError(visible.line_num, e.message) from e
             except LolRuntimeError as e:
