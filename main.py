@@ -3,7 +3,9 @@ GUI Main File
 Utilizes tkinter to create GUI"""
 
 # Imports
+import re
 import tkinter as tk
+import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 
@@ -30,6 +32,8 @@ class LOLCODEGUI:
         self.current_path = None
 
         self.build_layout()
+        self.apply_theme()
+        self.highlight_syntax()
 
     def build_layout(self):
         # Main Container
@@ -102,13 +106,14 @@ class LOLCODEGUI:
         editor_frame.columnconfigure(1, weight=1)
 
         self.editor.bind("<KeyRelease>", self.update_line_numbers)
+        self.editor.bind("<KeyRelease>", self.highlight_syntax, add="+")
         self.update_line_numbers()
 
         # Editor Action Buttons
         run_bar = ttk.Frame(editor_container)
         run_bar.grid(row=1, column=0, sticky="ew", pady=(6, 0))
 
-        ttk.Button(run_bar, text="Run / Tokenize", command=self.run_lexer).pack(side=tk.LEFT)
+        ttk.Button(run_bar, text="Run / Tokenize", command=self.run_lexer, style="Accent.TButton").pack(side=tk.LEFT)
         ttk.Button(run_bar, text="Show Parse Tree", command=self.show_parse_tree).pack(side=tk.LEFT, padx=(8, 0))
         ttk.Button(run_bar, text="Clear Console", command=self.clear_console).pack(side=tk.LEFT, padx=(8, 0))
 
@@ -188,6 +193,325 @@ class LOLCODEGUI:
             row=0, column=2, padx=(6, 0)
         )
 
+    def apply_theme(self):
+        # Retro Theme
+
+        # Color palette
+        self.colors = {
+            "background": "#151525",
+            "panel": "#22213A",
+            "editor": "#10101C",
+            "line_numbers": "#19192B",
+            "mint": "#70F5C4",
+            "purple": "#A78BFA",
+            "orange": "#FFB86B",
+            "text": "#E6E6F0",
+            "muted": "#85859E",
+            "border": "#454263",
+            "selection": "#454263",
+        }
+
+        # Use a pixel font/Consolas
+        available_fonts = tkfont.families(self.root)
+
+        if "Press Start 2P" in available_fonts:
+            heading_font = "Press Start 2P"
+        else:
+            heading_font = "Consolas"
+
+        # Configure ttk styles
+        style = ttk.Style(self.root)
+        style.theme_use("clam")
+
+        style.configure(
+            ".",
+            background=self.colors["background"],
+            foreground=self.colors["text"],
+            font=("Consolas", 10)
+        )
+
+        style.configure(
+            "TFrame",
+            background=self.colors["background"]
+        )
+
+        style.configure(
+            "TLabelframe",
+            background=self.colors["panel"],
+            bordercolor=self.colors["border"],
+            relief="solid",
+            borderwidth=1
+        )
+
+        style.configure(
+            "TLabelframe.Label",
+            background=self.colors["panel"],
+            foreground=self.colors["mint"],
+            font=(heading_font, 9, "bold")
+        )
+
+        style.configure(
+            "TLabel",
+            background=self.colors["background"],
+            foreground=self.colors["text"],
+            font=("Consolas", 10)
+        )
+
+        style.configure(
+            "TButton",
+            background=self.colors["panel"],
+            foreground=self.colors["mint"],
+            bordercolor=self.colors["mint"],
+            lightcolor=self.colors["mint"],
+            darkcolor=self.colors["panel"],
+            font=(heading_font, 8, "bold"),
+            padding=(10, 7),
+            relief="raised"
+        )
+
+        style.map(
+            "TButton",
+            background=[
+                ("active", self.colors["mint"]),
+                ("pressed", self.colors["purple"])
+            ],
+            foreground=[
+                ("active", self.colors["background"]),
+                ("pressed", self.colors["background"])
+            ]
+        )
+
+        # Special style for the main Run button
+        style.configure(
+            "Accent.TButton",
+            background=self.colors["mint"],
+            foreground=self.colors["background"],
+            bordercolor=self.colors["mint"],
+            font=(heading_font, 8, "bold"),
+            padding=(10, 7)
+        )
+
+        style.map(
+            "Accent.TButton",
+            background=[
+                ("active", self.colors["orange"]),
+                ("pressed", self.colors["purple"])
+            ]
+        )
+
+        # Input fields
+        style.configure(
+            "TEntry",
+            fieldbackground=self.colors["editor"],
+            foreground=self.colors["mint"],
+            insertcolor=self.colors["mint"],
+            bordercolor=self.colors["border"],
+            padding=6
+        )
+
+        # Tables
+        style.configure(
+            "Treeview",
+            background=self.colors["editor"],
+            fieldbackground=self.colors["editor"],
+            foreground=self.colors["text"],
+            rowheight=27,
+            font=("Consolas", 10),
+            bordercolor=self.colors["border"],
+            relief="flat"
+        )
+
+        style.configure(
+            "Treeview.Heading",
+            background=self.colors["panel"],
+            foreground=self.colors["mint"],
+            font=(heading_font, 8, "bold"),
+            relief="flat",
+            padding=7
+        )
+
+        style.map(
+            "Treeview",
+            background=[("selected", self.colors["selection"])],
+            foreground=[("selected", self.colors["mint"])]
+        )
+
+        style.map(
+            "Treeview.Heading",
+            background=[("active", self.colors["border"])]
+        )
+
+        # Scrollbars
+        style.configure(
+            "Vertical.TScrollbar",
+            background=self.colors["panel"],
+            troughcolor=self.colors["editor"],
+            bordercolor=self.colors["border"],
+            arrowcolor=self.colors["mint"]
+        )
+
+        style.configure(
+            "Horizontal.TScrollbar",
+            background=self.colors["panel"],
+            troughcolor=self.colors["editor"],
+            bordercolor=self.colors["border"],
+            arrowcolor=self.colors["mint"]
+        )
+
+        # Main window
+        self.root.configure(bg=self.colors["background"])
+
+        # Code editor
+        self.editor.configure(
+            background=self.colors["editor"],
+            foreground=self.colors["text"],
+            insertbackground=self.colors["mint"],
+            selectbackground=self.colors["selection"],
+            selectforeground=self.colors["mint"],
+            font=("Consolas", 12),
+            padx=8,
+            pady=8,
+            borderwidth=0,
+            highlightthickness=1,
+            highlightbackground=self.colors["border"],
+            highlightcolor=self.colors["mint"]
+        )
+
+        # Line numbers
+        self.line_numbers.configure(
+            background=self.colors["line_numbers"],
+            foreground=self.colors["muted"],
+            font=("Consolas", 12),
+            padx=8,
+            pady=8,
+            borderwidth=0
+        )
+
+        # Console
+        self.console.configure(
+            background=self.colors["editor"],
+            foreground=self.colors["mint"],
+            insertbackground=self.colors["mint"],
+            selectbackground=self.colors["selection"],
+            font=("Consolas", 11),
+            padx=8,
+            pady=8,
+            borderwidth=0,
+            highlightthickness=1,
+            highlightbackground=self.colors["border"],
+            highlightcolor=self.colors["purple"]
+        )
+
+        # File label
+        self.file_label.configure(
+            foreground=self.colors["orange"],
+            font=("Consolas", 10, "bold")
+        )
+
+        # Syntax highlighting colors
+        self.editor.tag_configure(
+            "keyword",
+            foreground=self.colors["purple"],
+            font=("Consolas", 12, "bold")
+        )
+
+        self.editor.tag_configure(
+            "string",
+            foreground=self.colors["orange"]
+        )
+
+        self.editor.tag_configure(
+            "literal",
+            foreground=self.colors["mint"],
+            font=("Consolas", 12, "bold")
+        )
+
+        self.editor.tag_configure(
+            "number",
+            foreground="#80C7FF"
+        )
+
+        self.editor.tag_configure(
+            "comment",
+            foreground=self.colors["muted"],
+            font=("Consolas", 12, "italic")
+        )
+
+    def highlight_syntax(self, event=None):
+
+        code = self.editor.get("1.0", "end-1c")
+
+        # Remove previous highlighting
+        for tag in ("keyword", "string", "literal", "number", "comment"):
+            self.editor.tag_remove(tag, "1.0", tk.END)
+
+        # LOLCODE keywords
+        keywords = [
+            "HAI", "KTHXBYE",
+            "WAZZUP", "BUHBYE",
+            "I", "HAS", "A", "ITZ", "R",
+            "VISIBLE", "GIMMEH",
+            "O", "RLY", "YA", "NO", "WAI",
+            "MEBBE", "OIC",
+            "WTF", "OMG", "OMGWTF",
+            "GTFO", "IM", "IN", "YR",
+            "TIL", "WILE", "UPPIN", "NERFIN",
+            "CAN", "HAS", "FOUND",
+            "HOW", "IZ", "MKAY",
+            "AN", "BOTH", "SAEM", "DIFFRINT",
+            "BIGGR", "SMALLR",
+            "SUM", "OF", "DIFF",
+            "PRODUKT", "QUOSHUNT", "MOD",
+            "MAEK", "IS", "NOW",
+            "NOT", "EITHER", "WON",
+            "ALL", "ANY"
+        ]
+
+        keyword_pattern = r"\b(" + "|".join(keywords) + r")\b"
+
+        # Highlight keywords
+        for match in re.finditer(keyword_pattern, code, re.IGNORECASE):
+            start = f"1.0 + {match.start()} chars"
+            end = f"1.0 + {match.end()} chars"
+            self.editor.tag_add("keyword", start, end)
+
+        # Highlight numbers
+        for match in re.finditer(r"\b\d+(?:\.\d+)?\b", code):
+            start = f"1.0 + {match.start()} chars"
+            end = f"1.0 + {match.end()} chars"
+            self.editor.tag_add("number", start, end)
+
+        # Highlight special literals
+        literals = ["WIN", "FAIL", "NOOB"]
+
+        literal_pattern = r"\b(" + "|".join(literals) + r")\b"
+
+        for match in re.finditer(literal_pattern, code, re.IGNORECASE):
+            start = f"1.0 + {match.start()} chars"
+            end = f"1.0 + {match.end()} chars"
+            self.editor.tag_add("literal", start, end)
+
+        # Highlight strings
+        for match in re.finditer(r'"(?:\\.|[^"\\])*"', code):
+            start = f"1.0 + {match.start()} chars"
+            end = f"1.0 + {match.end()} chars"
+            self.editor.tag_add("string", start, end)
+
+        # Highlight single-line comments
+        for match in re.finditer(r"\bBTW.*", code):
+            start = f"1.0 + {match.start()} chars"
+            end = f"1.0 + {match.end()} chars"
+            self.editor.tag_add("comment", start, end)
+
+        # Highlight multiline comments
+        for match in re.finditer(
+            r"(?ims)^\s*OBTW\b.*?^\s*TLDR\b",
+            code
+        ):
+            start = f"1.0 + {match.start()} chars"
+            end = f"1.0 + {match.end()} chars"
+            self.editor.tag_add("comment", start, end)
+
     def update_line_numbers(self, event=None):
         """Rewrite the line number column to match the editor's line count."""
         last_line = int(self.editor.index("end-1c").split(".")[0])
@@ -232,6 +556,7 @@ class LOLCODEGUI:
             self.editor.delete("1.0", tk.END)
             self.editor.insert("1.0", source_code)
             self.update_line_numbers()
+            self.highlight_syntax()
             self.file_label.config(text=self.current_path.name)
 
         except (OSError, UnicodeError) as error:
@@ -303,11 +628,25 @@ class LOLCODEGUI:
         window = tk.Toplevel(self.root)
         window.title("LOLCODE Parse Tree")
         window.geometry("820x600")
+        window.configure(bg="#151525")
 
         tree_frame = ttk.Frame(window, padding=8)
         tree_frame.pack(fill=tk.BOTH, expand=True)
 
-        tree_text = tk.Text(tree_frame, wrap="none", font=("Consolas", 11))
+        tree_text = tk.Text(
+            tree_frame,
+            wrap="none",
+            font=("Consolas", 11),
+            background="#10101C",
+            foreground="#70F5C4",
+            insertbackground="#70F5C4",
+            selectbackground="#454263",
+            padx=10,
+            pady=10,
+            borderwidth=0,
+            highlightthickness=1,
+            highlightbackground="#454263"
+        )
 
         scroll_y = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=tree_text.yview)
         scroll_x = ttk.Scrollbar(tree_frame, orient=tk.HORIZONTAL, command=tree_text.xview)
