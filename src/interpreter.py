@@ -196,61 +196,6 @@ class Interpreter:
         for statement in program.statements:
             self.execute_statement(statement)
 
-    # def cast_to_troof(self, value: Value, line_num: int = 0) -> bool:
-    #     """Convert a value to its LOLCODE TROOF equivalent.
-
-    #     NOOB, numerical zero, and empty YARN become FAIL.
-    #     All other values become WIN.
-    #     """
-
-    #     if value is None:
-    #         return False
-    #     elif isinstance(value, bool):
-    #         return value
-    #     elif isinstance(value, (int, float)):
-    #         return value != 0
-    #     elif isinstance(value, str):
-    #         return value != ""
-
-    #     raise LolRuntimeError(line_num, "Cannot convert value to TROOF.")
-
-    
-    # def cast_to_yarn(self, value: Value, line_num: int = 0, allow_noob: bool = False) -> str:
-    #     """Convert a value to its LOLCODE YARN equivalent."""
-
-    #     if value is None:
-    #         if allow_noob:
-    #             return ""
-    #         raise LolRuntimeError(
-    #             line_num,
-    #             "Cannot implicitly convert NOOB to YARN."
-    #         )
-
-    #     elif isinstance(value, bool):
-    #         return "WIN" if value else "FAIL"
-
-    #     elif isinstance(value, float):
-    #         # Keep NUMBAR output finite before formatting it.
-    #         if not math.isfinite(value):
-    #             raise LolRuntimeError(line_num, "Cannot convert value to YARN.")
-    #         truncated_value = Decimal(str(value)).quantize(
-    #             Decimal("0.01"),
-    #             rounding=ROUND_DOWN
-    #         )
-
-    #         if truncated_value == 0:
-    #             truncated_value = Decimal("0.00")
-
-    #         text = format(truncated_value, "f").rstrip("0").rstrip(".")
-    #         # NUMBAR values keep the .0 when the decimal part is zero
-    #         if "." not in text:
-    #             return text + ".0"
-    #         return text
-
-    #     else:
-    #         return str(value)
-
-
     def evaluate(self, expression: Expression) -> Value:
         """Evaluate an expression and return its resulting value.
 
@@ -592,7 +537,7 @@ class Interpreter:
         for index, case in enumerate(statement.cases):
             case_value = self.evaluate(case.value)
 
-            if it_value == case_value:
+            if type(it_value) == type(case_value) and it_value == case_value:
                 matching_index = index
                 break
 
