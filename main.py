@@ -213,7 +213,8 @@ class LOLCODEGUI:
             label="Paste",
             command=lambda: (
                 self.editor.event_generate("<<Paste>>"),
-                self.root.after_idle(self.highlight_syntax)
+                self.root.after_idle(self.highlight_syntax),
+                self.root.after_idle(self.update_line_numbers)
         ))
         menu.add_separator()
         menu.add_command(label="Select All", command=lambda: self.editor.tag_add("sel", "1.0", tk.END))
